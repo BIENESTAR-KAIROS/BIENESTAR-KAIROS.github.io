@@ -11,7 +11,7 @@ export interface ManagedRecommendation {
   priority: number
   yieldToInstitutionOnTie: boolean
   recommendation: string
-  category: string
+  category: string | null
   level: string
   implementationTime: string
   isActive: boolean

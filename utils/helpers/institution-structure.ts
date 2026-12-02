@@ -54,7 +54,9 @@ export function memberNoun(
 export function recommendationCategoryLabel(
   category: string | undefined,
   terms: ReturnType<typeof institutionTerms>,
+  dimensionId?: string | null,
 ) {
+  if (dimensionId) return category
   return category ===
     CategoryRecomendationsEnum.PERSONAL_LIFE_AND_STUDIES_BALANCE
     ? terms.balance

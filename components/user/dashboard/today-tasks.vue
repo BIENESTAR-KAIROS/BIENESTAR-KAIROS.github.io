@@ -103,9 +103,17 @@ onBeforeUnmount(() => rowsObserver?.disconnect())
         >
           {{ task.recommendation }}
         </span>
-        <span class="today-tasks__category"
+        <span
+          v-if="task.category && (task.dimensionId || task.category !== 'N/A')"
+          class="today-tasks__category"
           >Basado en:
-          {{ recommendationCategoryLabel(task.category, auth.terms) }}</span
+          {{
+            recommendationCategoryLabel(
+              task.category,
+              auth.terms,
+              task.dimensionId,
+            )
+          }}</span
         >
       </div>
       <span v-if="task.isCompleted" class="today-tasks__status">Hecho</span>

@@ -129,7 +129,11 @@ onMounted(load)
         <p v-else-if="!filtered.length">
           No hay instituciones que coincidan con tu búsqueda.
         </p>
-        <ul v-else class="institutions__list">
+        <ul
+          v-else
+          class="institutions__list"
+          :class="{ 'institutions__list--admin': !studentView }"
+        >
           <li v-for="institution in filtered" :key="institution._id">
             <div class="institutions__details">
               <h2>{{ institution.name }}</h2>
@@ -311,6 +315,18 @@ input {
 button:disabled {
   opacity: 0.6;
   cursor: wait;
+}
+@media (min-width: 721px) {
+  .institutions__list--admin {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content max-content;
+    column-gap: 24px;
+  }
+  .institutions__list--admin > li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
 }
 @media (max-width: 720px) {
   .institutions {

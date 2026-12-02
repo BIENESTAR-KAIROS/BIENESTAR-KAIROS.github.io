@@ -122,10 +122,16 @@ onMounted(async () => {
               :assigned-at="task.assignedAt"
             />
             <span
-              v-if="task.category && task.category !== 'N/A'"
+              v-if="
+                task.category && (task.dimensionId || task.category !== 'N/A')
+              "
               class="task-card__category"
               >{{
-                recommendationCategoryLabel(task.category, authStore.terms)
+                recommendationCategoryLabel(
+                  task.category,
+                  authStore.terms,
+                  task.dimensionId,
+                )
               }}</span
             >
             <span

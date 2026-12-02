@@ -409,6 +409,8 @@ En el alta y la edición del perfil, las escuelas usan «campus», «facultad»,
 
 **Ampliación del 30 de noviembre de 2026.** Aplicar el vocabulario de la institución también a navegación, filtros, estadísticas, demostraciones, recomendaciones y mensajes de estado. Usar vocabulario neutral en el acceso público, mientras se carga la institución y en vistas que abarcan varias instituciones. En administración, tomar como referencia la institución del registro o informe que se consulta. Los nombres de preguntas y las respuestas históricas conservan su significado original. Esta ampliación también está pendiente en el PDF.
 
+**2 de diciembre de 2026.** En recomendaciones por dimensión, la categoría visible conserva el nombre definido en el cuestionario. Las recomendaciones por puntaje total se muestran sin etiqueta de categoría. Esta regla está pendiente de incorporar al PDF.
+
 ## 19. Contraste y acceso: deuda visible
 
 Conservar una apariencia reciente no exige reproducir sus problemas de legibilidad.

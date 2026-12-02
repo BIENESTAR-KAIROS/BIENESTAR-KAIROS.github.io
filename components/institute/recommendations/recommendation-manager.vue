@@ -1,10 +1,5 @@
 <script setup lang="ts">
 import axios from 'axios'
-import { CategoryRecomendationsEnum } from '~/interfaces/recomendations/recomendations.interface'
-import {
-  institutionTerms,
-  recommendationCategoryLabel,
-} from '~/utils/helpers/institution-structure'
 import { useAuthStore } from '~/store/auth'
 import { UserRolEnum } from '~/interfaces/user/enum/user-rol.enum'
 import type {
@@ -80,34 +75,15 @@ function emptyForm() {
     priority: 0,
     yieldToInstitutionOnTie: false,
     recommendation: '',
-    category: 'N/A',
     level: '',
     implementationTime: '',
     isActive: true,
   }
 }
-const categoryTerms = computed(() => {
-  if (!isAdmin.value) return auth.terms
-  const target =
-    form.value.origin === 'institution'
-      ? catalog.value.institutions.find(
-          (institution) => institution._id === form.value.instituteId,
-        )
-      : undefined
-  return institutionTerms(target)
-})
-const categories = [
-  'N/A',
-  'Resiliencia',
-  'Relaciones Sociales',
-  'Estado de Ánimo',
-  'Autopercepción',
-  'Propósito de la vida',
-  'Autonomía',
-  CategoryRecomendationsEnum.PERSONAL_LIFE_AND_STUDIES_BALANCE,
-]
 const questionnaire = computed(() =>
-  catalog.value.questionnaires.find((q) => q.id === form.value.questionnaireId),
+  availableQuestionnaires.value.find(
+    (q) => q.id === form.value.questionnaireId,
+  ),
 )
 const filtered = computed(() =>
   catalog.value.recommendations.filter(
@@ -179,7 +155,6 @@ async function open(r?: ManagedRecommendation) {
       priority: r.priority ?? 0,
       yieldToInstitutionOnTie: r.yieldToInstitutionOnTie ?? false,
       recommendation: r.recommendation ?? '',
-      category: categories.includes(r.category) ? r.category : 'N/A',
       level: ['leve', 'moderado', 'alto'].includes(r.level) ? r.level : '',
       implementationTime: [
         'mañana',
@@ -228,7 +203,6 @@ async function save() {
     priority: Number(f.priority),
     yieldToInstitutionOnTie: f.origin === 'kairos' && f.yieldToInstitutionOnTie,
     recommendation: f.recommendation.trim(),
-    category: f.category,
     level: f.level,
     implementationTime: f.implementationTime,
     isActive: f.isActive,
@@ -340,7 +314,11 @@ onMounted(load)
             </select></label
           >
           <label v-if="form.target === 'dimension'"
-            >Dimensión<select v-model="form.dimensionId" required>
+            >Dimensión<select
+              v-model="form.dimensionId"
+              required
+              aria-describedby="dimension-category-help"
+            >
               <option disabled value="">Selecciona una dimensión</option>
               <option
                 v-for="d in questionnaire?.dimensions ?? []"
@@ -349,7 +327,11 @@ onMounted(load)
               >
                 {{ d.label }}
               </option>
-            </select></label
+            </select>
+            <small id="dimension-category-help">
+              La dimensión seleccionada se usa como categoría de la
+              recomendación.
+            </small></label
           >
           <label
             >Puntaje mínimo<input
@@ -373,13 +355,6 @@ onMounted(load)
               step="1"
               required
             /><small>Un número mayor tiene preferencia.</small></label
-          >
-          <label
-            >Categoría<select v-model="form.category" required>
-              <option v-for="c in categories" :key="c" :value="c">
-                {{ recommendationCategoryLabel(c, categoryTerms) }}
-              </option>
-            </select></label
           >
           <label
             >Nivel<select v-model="form.level" required>

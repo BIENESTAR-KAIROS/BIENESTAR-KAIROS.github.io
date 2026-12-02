@@ -4,6 +4,7 @@ export interface ITrackingTask {
   assignedAt?: string | null
   recommendation: string
   implementationTime: string
-  category: string
+  dimensionId?: string | null
+  category: string | null
   isCompleted: boolean
 }
