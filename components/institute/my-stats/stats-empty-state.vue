@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useAuthStore } from '~/store/auth'
+import { memberNoun } from '~/utils/helpers/institution-structure'
 import type {
   IStatsFilters,
   IStatsPopulation,
@@ -12,6 +14,7 @@ import {
   periodLabelFor,
 } from './stats-config'
 
+const auth = useAuthStore()
 const props = defineProps<{
   /**
    * `insufficient-sample`: el cruce dejó a menos gente que el piso de anonimato.
@@ -179,8 +182,9 @@ const widenLabel = computed(() =>
 
         <p class="card__text">
           <template v-if="population.totalStudents">
-            Han respondido {{ formatNumber(respondents) }} de tus
-            {{ formatNumber(population.totalStudents) }} alumnos. Las
+            Participación: {{ formatNumber(respondents) }} de
+            {{ formatNumber(population.totalStudents) }}
+            {{ memberNoun(auth.terms, population.totalStudents) }}. Las
             estadísticas se abren al llegar al {{ MIN_COVERAGE_TO_OPEN_PCT }}%.
           </template>
           <template v-else>

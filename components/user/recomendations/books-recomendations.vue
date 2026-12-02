@@ -16,14 +16,23 @@ interface ITopic {
   query: string | null
 }
 
-const topics: ITopic[] = [
+const dailyLifeTopic = computed<ITopic>(() => ({
+  label: auth.terms.life,
+  query:
+    auth.terms.kind === 'school'
+      ? 'college students'
+      : auth.terms.kind === 'company'
+        ? 'workplace wellbeing'
+        : 'daily life',
+}))
+const topics = computed<ITopic[]>(() => [
   { label: 'Todos', query: null },
   { label: 'Ansiedad', query: 'anxiety' },
   { label: 'Sueño', query: 'sleep' },
   { label: 'Autoestima', query: 'self-esteem' },
-  { label: 'Vida universitaria', query: 'college students' },
+  dailyLifeTopic.value,
   { label: 'Duelo', query: 'grief' },
-]
+])
 
 const badgeStyles = [
   { bg: '#DBF2F4', color: '#065C5D' },
@@ -31,28 +40,30 @@ const badgeStyles = [
   { bg: '#eef2f3', color: '#41585f' },
 ]
 
-const motiveByTopic: Record<string, string> = {
+const motiveByTopic = computed<Record<string, string>>(() => ({
   Ansiedad: 'Puede ayudarte a manejar momentos de ansiedad.',
   Sueño: 'Enfocado en mejorar tus hábitos de sueño.',
   Autoestima: 'Trabaja la autoestima y el diálogo interno.',
-  'Vida universitaria': 'Pensado para los retos de la vida universitaria.',
+  [auth.terms.life]:
+    `Pensado para los retos de la ${auth.terms.life.toLowerCase()}.`,
   Duelo: 'Acompaña procesos de duelo y pérdida.',
   Bienestar: 'Una lectura general sobre bienestar y salud mental.',
-}
+}))
 
-const rotatingTopics = [
+const rotatingTopics = computed(() => [
   'Ansiedad',
   'Sueño',
   'Autoestima',
-  'Vida universitaria',
+  auth.terms.life,
   'Duelo',
   'Bienestar',
-]
+])
 
 const isLoading = ref(true)
 const books = ref<IBook[]>([])
 const failedCovers = ref<Set<string>>(new Set())
-const activeTopic = ref<ITopic>(topics[0])
+const topicIndex = ref(0)
+const activeTopic = computed(() => topics.value[topicIndex.value]!)
 const sortBy = ref<'relevance' | 'new'>('relevance')
 const savedBooks = ref<Set<string>>(new Set())
 
@@ -79,7 +90,7 @@ function onCoverError(book: IBook) {
 }
 
 function topicForIndex(index: number): string {
-  return rotatingTopics[index % rotatingTopics.length]
+  return rotatingTopics.value[index % rotatingTopics.value.length]
 }
 
 function badgeForIndex(index: number) {
@@ -120,7 +131,9 @@ function leaveReview() {
   }
 }
 
+let latestRequest = 0
 async function fetchBooks() {
+  const request = ++latestRequest
   try {
     isLoading.value = true
     const params = new URLSearchParams({
@@ -139,17 +152,15 @@ async function fetchBooks() {
       `https://openlibrary.org/search.json?${params.toString()}`,
     )
     const data = await response.json()
+    if (request !== latestRequest) return
     books.value = data.docs ?? []
   } catch (error) {
+    if (request !== latestRequest) return
     console.error(error)
     books.value = []
   } finally {
-    isLoading.value = false
+    if (request === latestRequest) isLoading.value = false
   }
-}
-
-function selectTopic(topic: ITopic) {
-  activeTopic.value = topic
 }
 
 watch([activeTopic, sortBy], fetchBooks)
@@ -244,14 +255,14 @@ onMounted(() => {
       <div class="filters">
         <span class="filters__label">Filtrar por tema</span>
         <button
-          v-for="topic in topics"
+          v-for="(topic, index) in topics"
           :key="topic.label"
           type="button"
           class="filters__chip"
           :class="{
             'filters__chip--active': activeTopic.label === topic.label,
           }"
-          @click="selectTopic(topic)"
+          @click="topicIndex = index"
         >
           {{ topic.label }}
         </button>

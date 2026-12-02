@@ -46,6 +46,13 @@ function earliestDate() {
 const publishing = ref(false)
 const { $axios } = useNuxtApp()
 const auth = useAuthStore()
+const titleExample = computed(() => {
+  if (auth.terms.kind === 'school')
+    return 'Ej. Bienestar al inicio del semestre'
+  if (auth.terms.kind === 'company')
+    return 'Ej. Bienestar en el equipo de trabajo'
+  return 'Ej. Bienestar al inicio del periodo'
+})
 const evaluation = ref(createEvaluation())
 const hasRecommendations = ref(false)
 const saving = ref(false)
@@ -430,10 +437,7 @@ function addRule() {
         <div class="qb-details-fields">
           <label class="qb-field"
             ><span>Nombre del cuestionario</span
-            ><input
-              v-model="title"
-              placeholder="Ej. Bienestar al inicio del semestre"
-              maxlength="120"
+            ><input v-model="title" :placeholder="titleExample" maxlength="120"
           /></label>
           <label class="qb-field"
             ><span>Descripción <small>(opcional)</small></span

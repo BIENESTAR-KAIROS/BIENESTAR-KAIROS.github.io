@@ -1,3 +1,5 @@
+import type { RegistrationInstitute } from '~/interfaces/institution/registration-institute.interface'
+
 export interface ManagedRecommendation {
   _id: string
   origin: 'kairos' | 'institution' | 'unclassified'
@@ -25,5 +27,8 @@ export interface RecommendationQuestionnaire {
 export interface RecommendationCatalog {
   recommendations: ManagedRecommendation[]
   questionnaires: RecommendationQuestionnaire[]
-  institutions: { _id: string; name: string }[]
+  institutions: Pick<
+    RegistrationInstitute,
+    '_id' | 'name' | 'institutionType'
+  >[]
 }

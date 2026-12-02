@@ -17,9 +17,8 @@ const tabs: { value: RecomendationTab; label: string }[] = [
 const subtitleByTab: Record<RecomendationTab, string> = {
   personalizadas:
     'Con base en tus resultados y tu perfil. Se renuevan cada mañana.',
-  libros: 'Lecturas revisadas por los especialistas de tu universidad.',
-  noticias:
-    'Noticias de salud mental y bienestar, seleccionadas por tu universidad.',
+  libros: 'Explora lecturas sobre salud mental y bienestar.',
+  noticias: 'Consulta noticias sobre los temas de bienestar que sigues.',
 }
 
 const tabComponent = computed(() => {

@@ -6,7 +6,7 @@ import LoginForm from './LoginForm.vue'
 <template>
   <AuthShell
     title="Tu bienestar es la razón de todo esto."
-    description="Kairos acompaña a alumnos y a los equipos de bienestar de su institución con datos que respetan la privacidad de cada persona."
+    description="KAIROS te acompaña a ti y al equipo de bienestar de tu institución, respetando la privacidad de cada persona."
   >
     <LoginForm />
   </AuthShell>

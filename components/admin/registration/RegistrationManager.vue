@@ -35,9 +35,7 @@ const emptyInstitution = (): CreateRegistrationInstitute => ({
   emailDomains: [],
 })
 const institution = ref(emptyInstitution())
-const terms = computed(() =>
-  institutionTerms(institution.value.institutionType),
-)
+const terms = computed(() => institutionTerms(institution.value))
 function addCampus() {
   institution.value.campuses.push({
     name: '',
@@ -394,7 +392,11 @@ onMounted(() => {
               ><textarea
                 v-model="institutionDomains"
                 rows="2"
-                placeholder="universidad.edu.mx"
+                :placeholder="
+                  institution.institutionType === 'company'
+                    ? 'empresa.mx'
+                    : 'universidad.edu.mx'
+                "
                 aria-describedby="institution-domain-help"
               />
             </label>

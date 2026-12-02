@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import TherapyNotes from './therapy-notes.vue'
+import { useAuthStore } from '~/store/auth'
 import UserResults from './user-results.vue'
+const auth = useAuthStore()
 </script>
 
 <template>
@@ -16,9 +18,9 @@ import UserResults from './user-results.vue'
       <v-col cols="12">
         <div class="my-4">
           <h2 class="handlee-regular text-h6 font-weight-thin">
-            Aquí te mostramos los fragmentos de información de historia clínica
-            que tenemos de tu estudiante, te recordamos que esta información es
-            confidencial y debe ser tratada con sumo cuidado.
+            Aquí puedes consultar la historia clínica del
+            {{ auth.terms.member.toLowerCase() }}. Esta información es
+            confidencial.
           </h2>
         </div>
       </v-col>

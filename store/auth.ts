@@ -103,11 +103,17 @@ export const useAuthStore = defineStore('auth', {
         return
       }
       if (this.membershipInstitution?._id === id) return
+      this.membershipInstitution = null
       const token = this.accessToken
       const { data } = await useNuxtApp().$axios.get<IInstitute | null>(
         `/institute/${encodeURIComponent(id)}`,
       )
-      if (this.accessToken === token) this.membershipInstitution = data
+      const current = this.user?.institute
+      if (
+        this.accessToken === token &&
+        (typeof current === 'string' ? current : current?._id) === id
+      )
+        this.membershipInstitution = data
     },
     async setAuth(session: ILoginResponse) {
       this.clearInstitutionContext()
@@ -277,8 +283,7 @@ export const useAuthStore = defineStore('auth', {
     },
     terms() {
       return institutionTerms(
-        (this.institutionContext ?? this.membershipInstitution)
-          ?.institutionType,
+        this.institutionContext ?? this.membershipInstitution,
       )
     },
     needsAffiliation(): boolean {

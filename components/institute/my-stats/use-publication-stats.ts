@@ -30,7 +30,7 @@ function errorMessage(error: unknown): string {
       statistics_period_unavailable:
         'El período debe estar registrado y haber terminado. Actualiza los períodos disponibles.',
       statistics_unclassified_population:
-        'No podemos verificar la separación entre alumnos reales y demos en las entregas. Es necesario revisar esos datos antes de publicar.',
+        'No podemos verificar la separación entre cuentas reales y cuentas demo en las entregas. Es necesario revisar esos datos antes de publicar.',
       statistics_incompatible_data:
         'Las entregas contienen revisiones o datos incompatibles. No se publicó un informe parcial.',
       statistics_publication_unavailable:

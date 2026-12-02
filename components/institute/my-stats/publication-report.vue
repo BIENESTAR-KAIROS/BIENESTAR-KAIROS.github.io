@@ -49,7 +49,7 @@ const metricLabel = (m: PublicationMetric, index: number) =>
           {{
             syntheticPreview
               ? 'Prueba sintética · Gowther'
-              : `${membersLabel ?? 'Alumnos'} reales · Informe fijado`
+              : `${membersLabel ?? 'Usuarios'} reales · Informe fijado`
           }}
         </p>
         <h2>{{ title }}</h2>

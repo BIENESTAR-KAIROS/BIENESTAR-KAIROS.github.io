@@ -18,15 +18,20 @@ interface ISavedArticle {
   url: string
 }
 
-const topicKeywords: Record<string, string> = {
+const institutionTopic = computed(() => {
+  if (auth.terms.kind === 'school') return 'Universidades'
+  if (auth.terms.kind === 'company') return 'Bienestar laboral'
+  return 'Vida cotidiana'
+})
+const topicKeywords = computed<Record<string, string>>(() => ({
   Ansiedad: 'ansiedad',
   Sueño: 'sueño',
   'Redes sociales': 'redes sociales',
   Duelo: 'duelo',
-  Universidades: 'universidades',
-}
+  [institutionTopic.value]: institutionTopic.value.toLowerCase(),
+}))
 
-const allTopics = Object.keys(topicKeywords)
+const allTopics = computed(() => Object.keys(topicKeywords.value))
 const gradientBySlot = [
   'linear-gradient(140deg, #DBF2F4, #c3e3ea 60%, #F0EAF5)',
   'linear-gradient(140deg, #F0EAF5, #d9cde8)',
@@ -103,10 +108,14 @@ function showMore() {
   visibleCount.value = articles.value.length
 }
 
+let latestRequest = 0
 async function fetchNews() {
+  const request = ++latestRequest
   try {
     isLoading.value = true
-    const keywords = followedTopics.value.map((topic) => topicKeywords[topic])
+    const keywords = allTopics.value
+      .filter((topic) => followedTopics.value.includes(topic))
+      .map((topic) => topicKeywords.value[topic])
     const query =
       keywords.length > 0
         ? `salud mental (${keywords.join(' OR ')})`
@@ -123,17 +132,19 @@ async function fetchNews() {
       `https://gnews.io/api/v4/search?${params.toString()}`,
     )
     const data = await response.json()
+    if (request !== latestRequest) return
     articles.value = data.articles ?? []
     visibleCount.value = 4
   } catch (error) {
+    if (request !== latestRequest) return
     console.error(error)
     articles.value = []
   } finally {
-    isLoading.value = false
+    if (request === latestRequest) isLoading.value = false
   }
 }
 
-watch(followedTopics, fetchNews)
+watch([followedTopics, institutionTopic], fetchNews)
 
 onMounted(() => {
   try {

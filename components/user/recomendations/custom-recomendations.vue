@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { recommendationCategoryLabel } from '~/utils/helpers/institution-structure'
 import { computed, onMounted, ref } from 'vue'
 import RecommendationSource from './recommendation-source.vue'
 import CalendarRecomendations from './calendar-recomendations.vue'
@@ -123,7 +124,9 @@ onMounted(async () => {
             <span
               v-if="task.category && task.category !== 'N/A'"
               class="task-card__category"
-              >{{ task.category }}</span
+              >{{
+                recommendationCategoryLabel(task.category, authStore.terms)
+              }}</span
             >
             <span
               class="task-card__label"

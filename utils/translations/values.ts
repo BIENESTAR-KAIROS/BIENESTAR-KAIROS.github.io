@@ -41,7 +41,7 @@ export const valueLabels: Record<string, string> = {
   LESS_THAN_10000: 'Menos de $10,000',
   BETWEEN_10000_20000: '$10,000 - $20,000',
   MORE_THAN_40000: 'Más de $40,000',
-  NOT_WORKING: 'No trabajo mientras estudio',
+  NOT_WORKING: 'No trabajo actualmente',
   LESS_THAN_8_HOURS_WEEK: 'Menos de 8 horas semanales',
   BETWEEN_8_AND_12_HOURS_WEEK: 'Entre 8 y 12 horas semanales',
   BETWEEN_12_AND_20_HOURS_WEEK: 'Entre 12 y 20 horas semanales',

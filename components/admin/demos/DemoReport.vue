@@ -10,6 +10,7 @@ import PublicationCharts from '~/components/institute/my-stats/publication-chart
 import { demoProfileLabel } from '~/utils/translations/demo'
 import { formatPeriodInstant } from '~/utils/helpers/statistics-period-time'
 const props = defineProps<{
+  membersLabel?: string
   report: DemoReport
   labels: PublicationLabels
   title: string
@@ -42,8 +43,9 @@ const name = (m: PublicationMetric, index: number) =>
       </p>
       <p>
         Estos resultados corresponden a la generación activa completa. No
-        representan respuestas de alumnos reales. Los cambios del formulario se
-        reflejarán cuando termine y se active otra generación.
+        representan respuestas de
+        {{ (membersLabel ?? 'Usuarios').toLowerCase() }} reales. Los cambios del
+        formulario se reflejarán cuando termine y se active otra generación.
       </p>
       <details>
         <summary>Configuración utilizada en estos resultados</summary>

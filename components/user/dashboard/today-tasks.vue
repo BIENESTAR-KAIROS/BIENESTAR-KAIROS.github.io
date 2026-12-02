@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { recommendationCategoryLabel } from '~/utils/helpers/institution-structure'
+import { useAuthStore } from '~/store/auth'
 import type { ITrackingTask } from '~/interfaces/tracking/tracking-task.interface'
 
+const auth = useAuthStore()
 const props = defineProps<{
   tasks: ITrackingTask[]
   togglingIds: string[]
@@ -101,7 +104,8 @@ onBeforeUnmount(() => rowsObserver?.disconnect())
           {{ task.recommendation }}
         </span>
         <span class="today-tasks__category"
-          >Basado en: {{ task.category }}</span
+          >Basado en:
+          {{ recommendationCategoryLabel(task.category, auth.terms) }}</span
         >
       </div>
       <span v-if="task.isCompleted" class="today-tasks__status">Hecho</span>

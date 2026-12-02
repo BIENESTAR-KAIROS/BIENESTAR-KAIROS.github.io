@@ -19,7 +19,7 @@ export type QuizzesState = 'loading' | 'error' | 'empty' | 'ready'
 function audienceLabelFor(quiz: IInstituteQuizListItem): string {
   if (quiz.status === 'draft') return 'Sin publicar'
   if (quiz.audience === 'global')
-    return 'Todos los estudiantes · asignación global'
+    return 'Todos los participantes · asignación global'
   if (quiz.ownerType === 'platform')
     return 'Toda la institución · referencia de KAIROS'
   const groups = quiz.assignedGroups ?? []

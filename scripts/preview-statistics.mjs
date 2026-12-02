@@ -112,7 +112,7 @@ try {
           }),
       }),
     )
-    if (content.includes('Alumnos reales · Informe fijado'))
+    if (content.includes('Usuarios reales · Informe fijado'))
       throw new Error('Preview must not claim to contain real students')
     pages.set(item.id, { item, content })
   }
@@ -129,7 +129,7 @@ for (const [id, { item, content }] of pages) {
     .join('')
   pages.set(
     id,
-    `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(item.title)} · Pruebas Gowther</title><style>${style}\n${compiler.css.join('\n')}</style></head><body><main><header class="qa-heading"><p class="qa-tag">Bienestar KAIROS · Desarrollo local</p><h1>Validar estadísticas con datos sintéticos</h1><p>Ejemplos calculados por el motor de Gowther, con las mismas tarjetas de Mis estadísticas. Selecciona un caso para comparar el resultado con lo esperado.</p><p class="qa-note">No usa alumnos, sesión ni Atlas. Comprueba cálculos y presentación; no acredita persistencia ni generación de demos en la plataforma.</p></header><div class="qa-layout"><nav class="qa-nav" aria-label="Casos de validación">${nav}</nav><div class="qa-content"><section class="qa-case"><h2>${escape(item.title)}</h2><p>${escape(item.description)}</p><div class="qa-expected"><strong>Qué comprobar</strong><p>${escape(item.expected)}</p></div></section>${content}</div></div></main></body></html>`,
+    `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(item.title)} · Pruebas Gowther</title><style>${style}\n${compiler.css.join('\n')}</style></head><body><main><header class="qa-heading"><p class="qa-tag">Bienestar KAIROS · Desarrollo local</p><h1>Validar estadísticas con datos sintéticos</h1><p>Ejemplos calculados por el motor de Gowther, con las mismas tarjetas de Mis estadísticas. Selecciona un caso para comparar el resultado con lo esperado.</p><p class="qa-note">Usa datos sintéticos y funciona sin sesión ni Atlas. Comprueba cálculos y presentación; no acredita persistencia ni generación de demos en la plataforma.</p></header><div class="qa-layout"><nav class="qa-nav" aria-label="Casos de validación">${nav}</nav><div class="qa-content"><section class="qa-case"><h2>${escape(item.title)}</h2><p>${escape(item.description)}</p><div class="qa-expected"><strong>Qué comprobar</strong><p>${escape(item.expected)}</p></div></section>${content}</div></div></main></body></html>`,
   )
 }
 if (check)

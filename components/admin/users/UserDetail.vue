@@ -50,8 +50,7 @@ function changePage(next: number) {
 const user = computed(() => detail.value?.user)
 const terms = computed(() =>
   institutionTerms(
-    institutions.value.find((i) => i._id === user.value?.institute)
-      ?.institutionType,
+    institutions.value.find((i) => i._id === user.value?.institute),
   ),
 )
 const pages = computed(() =>

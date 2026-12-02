@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { institutionTerms } from '~/utils/helpers/institution-structure'
 import type { AdminUsersPage } from '~/interfaces/user/admin-user.interface'
 import type { RegistrationInstitute } from '~/interfaces/institution/registration-institute.interface'
 import { getApiErrorMessage } from '~/utils/helpers/http-errors'
@@ -23,6 +24,11 @@ const filters = reactive({
   ageMax: '',
   population: '',
 })
+const termsForId = (id: string) =>
+  institutionTerms(
+    institutions.value.find((institution) => institution._id === id),
+  )
+const resultInstitutionId = ref('')
 let request = 0
 async function load() {
   const current = ++request
@@ -32,10 +38,14 @@ async function load() {
     const params = Object.fromEntries(
       Object.entries(filters).filter(([, value]) => value !== ''),
     )
+    const institutionId = filters.institutionId
     const response = await $axios.get<AdminUsersPage>('/admin/users', {
       params: { ...params, page: page.value, limit: limit.value },
     })
-    if (current === request) result.value = response.data
+    if (current === request) {
+      result.value = response.data
+      resultInstitutionId.value = institutionId
+    }
   } catch (cause) {
     if (current === request)
       error.value = getApiErrorMessage(
@@ -56,7 +66,8 @@ async function loadOptions() {
     institutions.value = directory.data
     campuses.value = options.data.campuses
   } catch {
-    optionsError.value = 'No pudimos cargar las instituciones y los campus.'
+    optionsError.value =
+      'No pudimos cargar las instituciones y sus ubicaciones.'
   }
 }
 function refreshUsers() {
@@ -171,8 +182,9 @@ onBeforeUnmount(() => {
           </select></label
         >
         <label
-          >Campus<select v-model="filters.campus">
-            <option value="">Todos</option>
+          >{{ termsForId(filters.institutionId).site
+          }}<select v-model="filters.campus">
+            <option value="">Sin filtro</option>
             <option v-for="campus in campuses" :key="campus" :value="campus">
               {{ campus }}
             </option>
@@ -226,7 +238,7 @@ onBeforeUnmount(() => {
                 <th scope="col">Usuario</th>
                 <th scope="col">Institución</th>
                 <th scope="col">Edad / género</th>
-                <th scope="col">Campus</th>
+                <th scope="col">{{ termsForId(resultInstitutionId).site }}</th>
                 <th scope="col">Estado</th>
                 <th scope="col">Detalle</th>
               </tr>

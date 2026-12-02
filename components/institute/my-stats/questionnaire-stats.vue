@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { useAuthStore } from '~/store/auth'
+import { memberNoun } from '~/utils/helpers/institution-structure'
 import { genderLabels } from '~/utils/translations'
 import { useQuestionnaireStats } from './use-questionnaire-stats'
 import QuestionnaireMetric from './questionnaire-metric.vue'
+const auth = useAuthStore()
 const {
   questionnaires,
   filterOptions,
@@ -62,21 +65,25 @@ const number = (n: number | null | undefined) =>
         >
         <label
           >Población<select v-model="filters.population">
-            <option value="all">Todos los alumnos</option>
+            <option value="all">
+              Todos los {{ auth.terms.members.toLowerCase() }}
+            </option>
             <option value="demo">Solo demo</option>
             <option value="real">Sin demos</option>
           </select></label
         >
         <label
-          >Campus<select v-model="filters.campus">
-            <option value="">Todos</option>
+          >{{ auth.terms.site
+          }}<select v-model="filters.campus">
+            <option value="">Sin filtro</option>
             <option v-for="item in options?.campus" :key="item" :value="item">
               {{ item }}
             </option>
           </select></label
         >
         <label
-          >Facultad<select v-model="filters.department">
+          >{{ auth.terms.department
+          }}<select v-model="filters.department">
             <option value="">Todas</option>
             <option
               v-for="item in options?.department"
@@ -130,20 +137,21 @@ const number = (n: number | null | undefined) =>
                     ? 'Histórica'
                     : `Revisión ${v.revision}`
                 }}
-                · Evaluación {{ v.scoringVersion }} ·
-                {{ v.respondents }} alumnos
+                · Evaluación {{ v.scoringVersion }} · {{ v.respondents }}
+                {{ memberNoun(auth.terms, v.respondents) }}
               </option>
             </select></label
           >
           <template v-if="version">
             <p v-if="version.demoRespondents" class="notice" role="status">
-              Esta vista incluye {{ number(version.demoRespondents) }} alumnos
+              Esta vista incluye {{ number(version.demoRespondents) }}
+              {{ memberNoun(auth.terms, version.demoRespondents) }}
               demo con datos sintéticos de ejemplo. No representan resultados
               reales de la institución.
             </p>
             <div class="summary">
               <article>
-                <span>Alumnos con resultado</span
+                <span>{{ auth.terms.members }} con resultado</span
                 ><strong>{{ number(version.respondents) }}</strong>
                 <p>
                   {{ number(version.realRespondents) }} reales ·
@@ -154,8 +162,8 @@ const number = (n: number | null | undefined) =>
                 <span>Población seleccionada</span
                 ><strong>{{ number(response.totalStudents) }}</strong>
                 <p>
-                  Alumnos activos de la institución que pueden responder este
-                  cuestionario
+                  {{ auth.terms.members }} activos de la institución que pueden
+                  responder este cuestionario
                 </p>
               </article>
               <article>
@@ -164,12 +172,16 @@ const number = (n: number | null | undefined) =>
                   >{{ number(version.coveragePct)
                   }}{{ version.coveragePct === null ? '' : '%' }}</strong
                 >
-                <p>Una respuesta por alumno en esta versión y periodo</p>
+                <p>
+                  Una respuesta por {{ auth.terms.member.toLowerCase() }} en
+                  esta versión y periodo
+                </p>
               </article>
             </div>
             <p v-if="!version.sampleSufficient" class="notice" role="status">
-              Se necesitan al menos {{ response.minGroupSize }} alumnos para
-              mostrar resultados agregados. Amplía el periodo o quita filtros.
+              Se necesitan al menos {{ response.minGroupSize }}
+              {{ memberNoun(auth.terms, response.minGroupSize) }} para mostrar
+              resultados agregados. Amplía el periodo o quita filtros.
             </p>
             <template v-else>
               <h2>{{ response.questionnaire.title }}</h2>
@@ -188,6 +200,7 @@ const number = (n: number | null | undefined) =>
                   v-for="metric in version.metrics"
                   :key="metric.id"
                   :metric="metric"
+                  :member-label="auth.terms.member"
                   :min-group-size="response.minGroupSize"
                 />
               </div>
@@ -206,7 +219,7 @@ const number = (n: number | null | undefined) =>
                     {{ question.n }}
                     {{
                       question.type === 'multiple_choice'
-                        ? 'selecciones (puede haber varias por alumno)'
+                        ? `selecciones (puede haber varias por ${auth.terms.member.toLowerCase()})`
                         : 'respuestas'
                     }}
                   </p>
@@ -227,7 +240,8 @@ const number = (n: number | null | undefined) =>
             <p class="updated">
               Actualizado
               {{ new Date(response.generatedAt).toLocaleString('es-MX') }}. Se
-              utiliza la última respuesta de cada alumno en el periodo.
+              utiliza la última respuesta de cada
+              {{ auth.terms.member.toLowerCase() }} en el periodo.
             </p>
           </template>
         </template>

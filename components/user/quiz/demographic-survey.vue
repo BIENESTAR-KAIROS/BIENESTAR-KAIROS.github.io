@@ -46,8 +46,6 @@ const userStore = useUserStore()
 
 const yesNoOptions: Record<string, AnswerValue> = { Sí: true, No: false }
 
-// Same questions as the previous screen, word for word, grouped into the
-// thematic blocks the redesign asks for.
 const blocks: Block[] = [
   {
     id: 'home',
@@ -102,7 +100,7 @@ const blocks: Block[] = [
     questions: [
       {
         key: 'studyYear',
-        label: '¿En qué año de tus estudios te encuentras actualmente?',
+        label: 'Año de estudios en curso',
         shortLabel: 'año de estudios',
         placeholder: 'Selecciona una opción',
         options: studyYearTranslations,
@@ -110,7 +108,7 @@ const blocks: Block[] = [
       },
       {
         key: 'employmentStatus',
-        label: '¿Trabajas mientras realizas tus estudios?',
+        label: '¿Cuántas horas trabajas a la semana?',
         shortLabel: 'trabajo',
         placeholder: 'Selecciona una opción',
         options: employmentStatusTranslations,
@@ -193,6 +191,10 @@ const visibleBlocks = computed(() =>
   blocks
     .map((block) => ({
       ...block,
+      title:
+        block.id === 'studies' && authStore.terms.kind !== 'school'
+          ? 'Actividad actual'
+          : block.title,
       questions: block.questions.filter(
         (question) => !question.extra || asksExtraQuestions.value,
       ),
@@ -286,7 +288,12 @@ function loadDraft() {
     // Only real answers override the prefill, so a stale empty draft can never
     // wipe what the person already submitted.
     for (const [key, value] of Object.entries(JSON.parse(raw))) {
-      if (typeof value === 'string' && value !== '') answers[key] = value
+      if (typeof value === 'string' && value !== '') {
+        answers[key] =
+          key === 'employmentStatus' && value === 'No trabajo mientras estudio'
+            ? 'No trabajo actualmente'
+            : value
+      }
     }
   } catch (error) {
     // A missing or unreadable draft just means starting from a clean form.

@@ -65,7 +65,7 @@ export const useUserStore = defineStore('user', {
 
       if (response.status !== 200) {
         alert(
-          `Error al actualizar la información del campus: ${response.data.message}`,
+          `Error al actualizar los datos institucionales: ${response.data.message}`,
         )
         passed = false
       }

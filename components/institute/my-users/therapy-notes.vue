@@ -2,7 +2,7 @@
 import { required } from '~/utils/helpers/form-rules'
 
 const motives = ref(
-  'Ansiedad relacionada con el rendimiento académico y la adaptación a la vida universitaria',
+  'Ansiedad relacionada con la adaptación a los cambios en la rutina diaria',
 )
 const notes = ref('')
 const isEditing = ref(false)

@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { recommendationCategoryLabel } from '~/utils/helpers/institution-structure'
+import { useAuthStore } from '~/store/auth'
 import RecommendationSource from '../recomendations/recommendation-source.vue'
 import { useQuizStore, type IQuizResponse } from '~/store/quiz'
 
+const auth = useAuthStore()
 const quizStore = useQuizStore()
 const { $router } = useNuxtApp()
 const route = useRoute()
@@ -152,7 +155,9 @@ const goToNextOrDashboard = () => $router.push('/user/quiz')
                   v-if="message.category && message.category !== 'N/A'"
                   class="text-caption"
                 >
-                  {{ message.category }}
+                  {{
+                    recommendationCategoryLabel(message.category, auth.terms)
+                  }}
                 </p>
                 <p>{{ message.text }}</p>
               </div>

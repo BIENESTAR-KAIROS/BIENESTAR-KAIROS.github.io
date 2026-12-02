@@ -407,6 +407,8 @@ Usar español claro y consistente; mayúsculas solo en etiquetas breves. Corregi
 
 En el alta y la edición del perfil, las escuelas usan «campus», «facultad», «carrera» y «alumno». Las empresas usan «sede», «área», «puesto» y «empleado». En contextos compartidos sin institución seleccionada se usa «persona» o «usuario». Las instituciones anteriores al selector de tipo conservan el vocabulario escolar. El PDF está pendiente de incorporar esta regla.
 
+**Ampliación del 30 de noviembre de 2026.** Aplicar el vocabulario de la institución también a navegación, filtros, estadísticas, demostraciones, recomendaciones y mensajes de estado. Usar vocabulario neutral en el acceso público, mientras se carga la institución y en vistas que abarcan varias instituciones. En administración, tomar como referencia la institución del registro o informe que se consulta. Los nombres de preguntas y las respuestas históricas conservan su significado original. Esta ampliación también está pendiente en el PDF.
+
 ## 19. Contraste y acceso: deuda visible
 
 Conservar una apariencia reciente no exige reproducir sus problemas de legibilidad.

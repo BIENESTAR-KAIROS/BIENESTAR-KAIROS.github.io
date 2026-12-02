@@ -71,9 +71,9 @@
             <li>
               <div class="mb-2">
                 <span class="handlee-regular text-h6 font-weight-thin">
-                  Planificación de actividades: Escribe tus tareas académicas y
-                  personales del día, incluyendo al menos dos actividades de
-                  placer o descanso consciente (juego, charla, ocio)"
+                  Planificación de actividades: Escribe tus tareas del día,
+                  incluyendo al menos dos actividades de placer o descanso
+                  consciente (juego, charla, ocio)"
                 </span>
               </div>
             </li>

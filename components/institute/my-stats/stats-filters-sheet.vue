@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useAuthStore } from '~/store/auth'
+import { memberNoun } from '~/utils/helpers/institution-structure'
 import type {
   IStatsFilterOptions,
   IStatsFilters,
@@ -8,6 +10,7 @@ import type {
 import { genderLabels } from '~/utils/translations'
 import { AGE_RANGE_OPTIONS, PERIOD_OPTIONS } from './stats-config'
 
+const auth = useAuthStore()
 const props = defineProps<{
   modelValue: boolean
   filters: IStatsFilters
@@ -93,14 +96,14 @@ function clearAndClose() {
       <div class="fields">
         <label class="field" :class="{ 'field--set': Boolean(draft.campus) }">
           <span class="field__body">
-            <span class="field__label">Campus</span>
+            <span class="field__label">{{ auth.terms.site }}</span>
             <select
               v-model="draft.campus"
               class="field__select"
               :disabled="!options.campus.length"
             >
               <option :value="null">
-                Todos{{
+                Sin filtro{{
                   options.campus.length ? ` (${options.campus.length})` : ''
                 }}
               </option>
@@ -120,14 +123,14 @@ function clearAndClose() {
           :class="{ 'field--set': Boolean(draft.department) }"
         >
           <span class="field__body">
-            <span class="field__label">Facultad</span>
+            <span class="field__label">{{ auth.terms.department }}</span>
             <select
               v-model="draft.department"
               class="field__select"
               :disabled="!options.department.length"
             >
               <option :value="null">
-                Todas{{
+                Sin filtro{{
                   options.department.length
                     ? ` (${options.department.length})`
                     : ''
@@ -186,7 +189,8 @@ function clearAndClose() {
           <span class="sample__count">
             <template v-if="population.totalStudents">
               {{ formatNumber(population.respondents) }} de
-              {{ formatNumber(population.totalStudents) }} alumnos
+              {{ formatNumber(population.totalStudents) }}
+              {{ memberNoun(auth.terms, population.totalStudents) }}
             </template>
             <template v-else
               >{{ formatNumber(population.respondents) }} respuestas</template

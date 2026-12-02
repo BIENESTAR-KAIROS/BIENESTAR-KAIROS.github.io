@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { QuestionnaireMetric } from '~/interfaces/stats/questionnaire-stats.interface'
 const props = defineProps<{
+  memberLabel: string
   metric: QuestionnaireMetric
   minGroupSize: number
 }>()
@@ -55,7 +56,11 @@ const largest = computed(() =>
         <summary>Promedio por mes</summary>
         <table>
           <caption>
-            Última respuesta por alumno en el periodo seleccionado
+            Última respuesta por
+            {{
+              memberLabel.toLowerCase()
+            }}
+            en el periodo seleccionado
           </caption>
           <thead>
             <tr>

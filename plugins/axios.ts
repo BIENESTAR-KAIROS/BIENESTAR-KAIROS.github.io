@@ -26,7 +26,7 @@ export default defineNuxtPlugin((nuxtApp) => {
       )
     ) {
       throw new Error(
-        'La vista de alumno es de solo exploración. No se guardan cambios.',
+        `La vista de ${auth.terms.member.toLowerCase()} es de solo exploración. No se guardan cambios.`,
       )
     }
     delete config.headers['X-Kairos-View']

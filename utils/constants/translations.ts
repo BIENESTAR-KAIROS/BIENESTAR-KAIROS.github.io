@@ -73,7 +73,7 @@ export function translateFamilyMonthlyIncome(income: string): string {
 }
 
 export const employmentStatusTranslations: { [key: string]: string } = {
-  'No trabajo mientras estudio': EmploymentStatusEnum.NOT_WORKING,
+  'No trabajo actualmente': EmploymentStatusEnum.NOT_WORKING,
   'Menos de 8 horas semanales': EmploymentStatusEnum.LESS_THAN_8_HOURS_WEEK,
   'Entre 8 y 12 horas semanales':
     EmploymentStatusEnum.BETWEEN_8_AND_12_HOURS_WEEK,

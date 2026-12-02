@@ -118,9 +118,8 @@ function roleLabel(user: IUserSummary) {
   if (user.isDemo) return `${authStore.terms.member} demo`
   if (user.roles.includes('KAIROS_ADMIN'))
     return roleLabels.KAIROS_ADMIN || 'Administrador KAIROS'
-  const primary = isStudent(user)
-    ? 'STUDENT'
-    : (user.roles.find((role) => role !== 'STUDENT') ?? '')
+  if (isStudent(user)) return authStore.terms.member
+  const primary = user.roles[0] ?? ''
 
   return roleLabels[primary] || primary || 'Sin rol'
 }

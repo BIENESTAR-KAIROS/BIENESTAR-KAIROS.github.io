@@ -1,5 +1,10 @@
 <script setup lang="ts">
 import axios from 'axios'
+import { CategoryRecomendationsEnum } from '~/interfaces/recomendations/recomendations.interface'
+import {
+  institutionTerms,
+  recommendationCategoryLabel,
+} from '~/utils/helpers/institution-structure'
 import { useAuthStore } from '~/store/auth'
 import { UserRolEnum } from '~/interfaces/user/enum/user-rol.enum'
 import type {
@@ -81,6 +86,16 @@ function emptyForm() {
     isActive: true,
   }
 }
+const categoryTerms = computed(() => {
+  if (!isAdmin.value) return auth.terms
+  const target =
+    form.value.origin === 'institution'
+      ? catalog.value.institutions.find(
+          (institution) => institution._id === form.value.instituteId,
+        )
+      : undefined
+  return institutionTerms(target)
+})
 const categories = [
   'N/A',
   'Resiliencia',
@@ -89,7 +104,7 @@ const categories = [
   'Autopercepción',
   'Propósito de la vida',
   'Autonomía',
-  'Balance vida personal y estudios',
+  CategoryRecomendationsEnum.PERSONAL_LIFE_AND_STUDIES_BALANCE,
 ]
 const questionnaire = computed(() =>
   catalog.value.questionnaires.find((q) => q.id === form.value.questionnaireId),
@@ -361,7 +376,9 @@ onMounted(load)
           >
           <label
             >Categoría<select v-model="form.category" required>
-              <option v-for="c in categories" :key="c">{{ c }}</option>
+              <option v-for="c in categories" :key="c" :value="c">
+                {{ recommendationCategoryLabel(c, categoryTerms) }}
+              </option>
             </select></label
           >
           <label

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAuthStore } from '~/store/auth'
 import QuizCard from './quiz-card.vue'
 import { useMyQuizzes } from './use-my-quizzes'
 
@@ -15,6 +16,14 @@ const {
   createVersion,
 } = useMyQuizzes()
 
+const auth = useAuthStore()
+const audienceExample = computed(() => {
+  if (auth.terms.kind === 'school')
+    return 'Para un grupo, una carrera o un momento del semestre.'
+  if (auth.terms.kind === 'company')
+    return 'Para un equipo, un área o un momento del año.'
+  return 'Elige qué grupo lo responderá y en qué momento.'
+})
 const formatNumber = (value: number) => value.toLocaleString('es-MX')
 
 const headerTitle = computed(() => {
@@ -116,7 +125,7 @@ onMounted(load)
         </span>
         <span class="quizzes__new-title">Nuevo cuestionario</span>
         <span class="quizzes__new-text">
-          Para un grupo, una carrera o un momento del semestre.
+          {{ audienceExample }}
         </span>
         <span class="quizzes__new-soon">Abrir constructor visual</span>
       </NuxtLink>

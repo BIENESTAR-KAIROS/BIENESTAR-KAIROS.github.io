@@ -204,15 +204,16 @@ try {
     },
     questions: { informational: 'Pregunta informativa' },
   }
-  const render = (response, syntheticPreview = false) =>
+  const render = (response, syntheticPreview = false, membersLabel) =>
     renderToString(
       createSSRApp({
         render: () =>
           h(Report, {
             response,
             syntheticPreview,
+            membersLabel,
             labels,
-            title: 'Ejemplo sintético · Sin datos de alumnos',
+            title: 'Ejemplo sintético · Sin datos personales',
           }),
       }),
     )
@@ -274,11 +275,27 @@ try {
   ])
     assert.ok(html.includes(text), text)
   assert.match(html, /<dd[^>]*>0<\/dd>/)
-  assert.ok(html.includes('Alumnos reales · Informe fijado'))
+  assert.ok(html.includes('Usuarios reales · Informe fijado'))
+  const { institutionTerms } = await import(
+    await compile('utils/helpers/institution-structure.ts')
+  )
+  for (const [institution, expected] of [
+    [{ institutionType: 'school' }, 'Alumnos'],
+    [{ institutionType: 'company' }, 'Empleados'],
+    [{}, 'Alumnos'],
+    [null, 'Usuarios'],
+  ]) {
+    const scoped = await render(
+      fixture,
+      false,
+      institutionTerms(institution).members,
+    )
+    assert.ok(scoped.includes(`${expected} reales · Informe fijado`))
+  }
   const synthetic = await render(fixture, true)
   assert.ok(synthetic.includes('Prueba sintética · Gowther'))
   assert.ok(synthetic.includes('no escribe en Atlas'))
-  assert.ok(!synthetic.includes('Alumnos reales · Informe fijado'))
+  assert.ok(!synthetic.includes('Usuarios reales · Informe fijado'))
   const hidden = await render(suppressed)
   assert.ok(
     hidden.includes('Informe no publicado') &&

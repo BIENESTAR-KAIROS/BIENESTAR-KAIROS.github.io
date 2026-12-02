@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useAuthStore } from '~/store/auth'
+import { memberNoun } from '~/utils/helpers/institution-structure'
 import type {
   IStatsDimension,
   IStatsGlobals,
@@ -11,6 +13,7 @@ import {
   WELLBEING_MAX,
 } from './stats-config'
 
+const auth = useAuthStore()
 const props = defineProps<{
   globals: IStatsGlobals
   population: IStatsPopulation
@@ -72,7 +75,7 @@ const coverageReading = computed(() => {
     return 'Respuestas del periodo seleccionado.'
 
   const enough = coveragePct >= REPRESENTATIVE_COVERAGE_PCT
-  return `${Math.round(coveragePct)}% de tus ${formatNumber(totalStudents)} alumnos. ${
+  return `${Math.round(coveragePct)}% de ${formatNumber(totalStudents)} ${memberNoun(auth.terms, totalStudents)}. ${
     enough
       ? `Arriba del ${REPRESENTATIVE_COVERAGE_PCT}% que hace representativa la lectura.`
       : `Abajo del ${REPRESENTATIVE_COVERAGE_PCT}% que haría representativa la lectura.`

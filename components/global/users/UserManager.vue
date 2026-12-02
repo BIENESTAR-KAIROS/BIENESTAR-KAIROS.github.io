@@ -50,8 +50,7 @@ const terms = computed(() =>
   props.institutionId
     ? auth.terms
     : institutionTerms(
-        props.institutions?.find((i) => i._id === form.institutionId)
-          ?.institutionType,
+        props.institutions?.find((i) => i._id === form.institutionId),
       ),
 )
 const roleOptions = computed(() => [

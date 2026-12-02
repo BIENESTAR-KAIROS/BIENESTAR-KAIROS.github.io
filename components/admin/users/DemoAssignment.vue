@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import {
+  institutionTerms,
+  memberNoun,
+} from '~/utils/helpers/institution-structure'
 import type { RegistrationInstitute } from '~/interfaces/institution/registration-institute.interface'
 import type {
   DemoAssignmentResult,
@@ -33,6 +37,7 @@ const message = ref('')
 const institution = computed(() =>
   props.institutions.find((i) => i._id === selected.value),
 )
+const terms = computed(() => institutionTerms(institution.value))
 const assigned = computed(
   () =>
     status.value?.institutions.find((i) => i._id === selected.value)?.count ||
@@ -71,6 +76,7 @@ async function setAssignment(value: boolean) {
     return
   const target = institution.value
   const count = desiredCount.value
+  const assignment = `Asignación a ${target.name}: ${count.toLocaleString('es-MX')} ${memberNoun(institutionTerms(target), count)} demo.`
   busy.value = true
   emit('busy', true)
   let changed = false
@@ -87,11 +93,11 @@ async function setAssignment(value: boolean) {
     await load()
     if (data.generationMode === 'gowther') {
       message.value = value
-        ? `${count.toLocaleString('es-MX')} alumnos demo están asignados a ${target.name}. Los cambios de asignación se procesarán automáticamente para los cuestionarios compatibles cuando el servicio esté disponible. Consulta el estado abajo; las solicitudes canceladas no se vuelven a generar sin un cambio de asignación o una nueva solicitud.`
+        ? `${assignment} Los cambios de asignación se procesarán automáticamente para los cuestionarios compatibles cuando el servicio esté disponible. Consulta el estado abajo; las solicitudes canceladas no se vuelven a generar sin un cambio de asignación o una nueva solicitud.`
         : `Se quitó la asignación de demos de ${target.name}. Sus estadísticas de ejemplo se retirarán y limpiarán automáticamente. Los perfiles, el historial compartido y las demos de otras instituciones se conservan.`
     } else {
       message.value = value
-        ? `${count.toLocaleString('es-MX')} alumnos demo están asignados a ${target.name}. Se generaron ${data.demoResults?.generated ?? 0} resultados nuevos para ${data.demoResults?.questionnaires ?? 0} cuestionarios; los existentes se conservaron.`
+        ? `${assignment} Se generaron ${data.demoResults?.generated ?? 0} resultados nuevos para ${data.demoResults?.questionnaires ?? 0} cuestionarios; los existentes se conservaron.`
         : `Se quitó la asociación de demos con ${target.name}. Los perfiles y su historial se conservan.`
     }
     changed = true
@@ -126,9 +132,11 @@ onMounted(load)
         class="user-actions demo-assignment-fields"
         :disabled="disabled || busy || loading"
       >
-        <legend class="demo-sr-only">Cantidad de usuarios demo</legend>
+        <legend class="demo-sr-only">
+          Cantidad de {{ terms.members.toLowerCase() }} demo
+        </legend>
         <label
-          >Cantidad de alumnos demo
+          >Cantidad de {{ terms.members.toLowerCase() }} demo
           <select v-model="quantity" :disabled="busy || loading">
             <option
               v-for="count in presets"
@@ -153,7 +161,9 @@ onMounted(load)
             aria-describedby="demo-count-help"
             :aria-invalid="customQuantity !== '' && !validCount"
           />
-          <small id="demo-count-help">Entre 1 y 5,000 alumnos demo.</small>
+          <small id="demo-count-help"
+            >Entre 1 y 5,000 {{ terms.members.toLowerCase() }} demo.</small
+          >
         </label>
         <button
           type="submit"

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useAuthStore } from '~/store/auth'
+import { memberNoun } from '~/utils/helpers/institution-structure'
 import type {
   IStatsFilterOptions,
   IStatsFilters,
@@ -15,6 +17,7 @@ import {
   periodLabelFor,
 } from './stats-config'
 
+const auth = useAuthStore()
 const props = defineProps<{
   filters: IStatsFilters
   options: IStatsFilterOptions
@@ -35,7 +38,7 @@ const coverage = computed(() => props.population.coveragePct ?? 0)
 const coverageLabel = computed(() => {
   const { respondents, totalStudents } = props.population
   if (!totalStudents) return `${formatNumber(respondents)} respuestas`
-  return `${formatNumber(respondents)} de ${formatNumber(totalStudents)} alumnos · ${Math.round(coverage.value)}%`
+  return `${formatNumber(respondents)} de ${formatNumber(totalStudents)} ${memberNoun(auth.terms, totalStudents)} · ${Math.round(coverage.value)}%`
 })
 
 /**
@@ -152,7 +155,7 @@ function onPeriodChange(value: string) {
       </label>
 
       <label class="field">
-        <span class="field__label">Campus</span>
+        <span class="field__label">{{ auth.terms.site }}</span>
         <div
           class="field__control"
           :class="{ 'field__control--set': isSet(filters.campus) }"
@@ -168,7 +171,7 @@ function onPeriodChange(value: string) {
             "
           >
             <option value="">
-              Todos{{
+              Sin filtro{{
                 options.campus.length ? ` (${options.campus.length})` : ''
               }}
             </option>
@@ -184,7 +187,7 @@ function onPeriodChange(value: string) {
       </label>
 
       <label class="field">
-        <span class="field__label">Facultad</span>
+        <span class="field__label">{{ auth.terms.department }}</span>
         <div
           class="field__control"
           :class="{ 'field__control--set': isSet(filters.department) }"
@@ -200,7 +203,7 @@ function onPeriodChange(value: string) {
             "
           >
             <option value="">
-              Todas{{
+              Sin filtro{{
                 options.department.length
                   ? ` (${options.department.length})`
                   : ''

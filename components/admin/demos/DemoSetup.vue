@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { institutionTerms } from '~/utils/helpers/institution-structure'
 import DemoComparison from '~/components/institute/my-stats/demo-comparison.vue'
 import DemoAssignment from '~/components/admin/users/DemoAssignment.vue'
 import DemoProfileFields from './DemoProfileFields.vue'
@@ -415,6 +416,7 @@ async function confirmCancel() {
       />
       <DemoReport
         v-if="report && inspection && selectedQuestionnaire"
+        :members-label="institutionTerms(selectedInstitution).members"
         :report="report"
         :labels="labels"
         :title="selectedQuestionnaire.title"

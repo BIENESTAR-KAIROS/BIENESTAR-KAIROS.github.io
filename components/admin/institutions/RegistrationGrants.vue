@@ -25,7 +25,7 @@ const base = computed(
   () => `/admin/institutions/${props.institution._id}/registration-grants`,
 )
 const labels = computed(() => ({
-  STUDENT: institutionTerms(props.institution.institutionType).member,
+  STUDENT: institutionTerms(props.institution).member,
   INSTITUTION_STAFF: 'Personal institucional',
   INSTITUTION_ADMIN: 'Administrador institucional',
 }))
