@@ -22,6 +22,7 @@ const authRoutes: string[] = [
   '/user/get-help',
   '/user/dashboard',
   '/user/privacy-policy',
+  '/user/settings',
   '/user/recomendations',
   '/user/update-my-data',
   '/user/meet-specialist',

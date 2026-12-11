@@ -9,6 +9,8 @@ export default defineNuxtConfig({
       gravatarApi: process.env.GRAVATAR_API,
     },
     public: {
+      entryStatisticsEnabled:
+        process.env.NUXT_PUBLIC_ENTRY_STATISTICS_ENABLED || 'false',
       apiBase: `${process.env.API_BASE_URL}`,
       apiLocalBase: `${process.env.API_LOCAL_BASE_URL}`,
       apiStatsBase: `${process.env.API_STATS_BASE_URL}`,

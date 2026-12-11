@@ -14,6 +14,7 @@ export interface IUser {
   password: string
   roles: UserRolEnum[]
   registrationDate: Date
+  isDemo?: boolean
   active: boolean
   institute?: IInstitute
   kairosData?: KairosData

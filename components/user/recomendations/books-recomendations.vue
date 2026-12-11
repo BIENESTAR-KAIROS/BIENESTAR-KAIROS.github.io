@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { useOptionalStatistics } from '~/store/optional-statistics'
+import type { ResourceMetric } from '~/interfaces/analytics/entry-statistics.interface'
 import { useAuthStore } from '~/store/auth'
 import { computed, onMounted, ref, watch } from 'vue'
+const usage = useOptionalStatistics()
 const auth = useAuthStore()
 
 interface IBook {
@@ -111,6 +114,7 @@ function toggleSaved(book: IBook) {
     next.delete(book.key)
   } else {
     next.add(book.key)
+    usage.measure('book-save')
   }
   savedBooks.value = next
   if (!auth.isStudentPreview)
@@ -134,6 +138,9 @@ function leaveReview() {
 let latestRequest = 0
 async function fetchBooks() {
   const request = ++latestRequest
+  const permission = usage.active
+  const started = permission ? performance.now() : 0
+  let failure: ResourceMetric = 'catalog-network-error'
   try {
     isLoading.value = true
     const params = new URLSearchParams({
@@ -151,11 +158,31 @@ async function fetchBooks() {
     const response = await fetch(
       `https://openlibrary.org/search.json?${params.toString()}`,
     )
+    if (!response.ok) {
+      failure = 'catalog-http-error'
+      throw new Error('El catálogo no está disponible.')
+    }
+    failure = 'catalog-data-error'
     const data = await response.json()
+    if (!Array.isArray(data.docs))
+      throw new Error('Respuesta de catálogo inválida.')
     if (request !== latestRequest) return
-    books.value = data.docs ?? []
+    books.value = data.docs
+    if (permission) {
+      const ms = performance.now() - started
+      const bucket =
+        ms < 1000
+          ? 'catalog-under-1s'
+          : ms < 3000
+            ? 'catalog-1-to-3s'
+            : ms < 8000
+              ? 'catalog-3-to-8s'
+              : 'catalog-8s-plus'
+      usage.measure(bucket, permission)
+    }
   } catch (error) {
     if (request !== latestRequest) return
+    usage.measure(failure, permission)
     console.error(error)
     books.value = []
   } finally {
@@ -238,6 +265,7 @@ onMounted(() => {
               target="_blank"
               rel="noopener"
               class="featured__btn featured__btn--primary"
+              @click="usage.measure('book-open')"
             >
               Ver ficha
             </a>
@@ -326,6 +354,7 @@ onMounted(() => {
             target="_blank"
             rel="noopener"
             class="book-card__link"
+            @click="usage.measure('book-open')"
           >
             Ver ficha
           </a>

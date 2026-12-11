@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useOptionalStatistics } from '~/store/optional-statistics'
+const usage = useOptionalStatistics()
+onMounted(() => usage.measure('video-section-open'))
+
 const meditations = [
   {
     description:

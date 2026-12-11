@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { useOptionalStatistics } from '~/store/optional-statistics'
 import { useAuthStore } from '~/store/auth'
 
 const authStore = useAuthStore()
+const stats = useOptionalStatistics()
 
 const roleLabels: Record<string, string> = {
   KAIROS_ADMIN: 'Administrador KAIROS',
@@ -71,23 +73,33 @@ function formatDate(value?: Date | string | number) {
 <template>
   <div class="profile">
     <header class="profile__header">
-      <span class="profile__avatar">{{ initials }}</span>
+      <div class="profile__identity">
+        <span class="profile__avatar">{{ initials }}</span>
 
-      <div class="profile__info">
-        <span class="profile__name">{{ displayName }}</span>
-        <span class="profile__meta">
-          {{ user?.email || 'Sin correo registrado' }} · {{ campusName }} · Alta
-          el {{ joinDateLabel }}
-        </span>
+        <div class="profile__info">
+          <span class="profile__name">{{ displayName }}</span>
+          <span class="profile__meta">
+            {{ user?.email || 'Sin correo registrado' }} · {{ campusName }} ·
+            Alta el {{ joinDateLabel }}
+          </span>
 
-        <div class="profile__badges">
-          <span class="profile__badge profile__badge--role">{{
-            roleLabel
-          }}</span>
+          <div class="profile__badges">
+            <span class="profile__badge profile__badge--role">{{
+              roleLabel
+            }}</span>
+          </div>
         </div>
       </div>
 
       <div class="profile__actions">
+        <NuxtLink
+          v-if="stats.eligible"
+          id="ajustes"
+          to="/user/settings"
+          class="profile__action"
+        >
+          Ajustes
+        </NuxtLink>
         <NuxtLink to="/user/update-my-data" class="profile__action">
           Editar mis datos
         </NuxtLink>
@@ -142,6 +154,15 @@ function formatDate(value?: Date | string | number) {
   box-shadow: 0 6px 20px -12px rgba(6, 92, 93, 0.35);
   padding: 28px;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+}
+
+.profile__identity {
+  display: flex;
+  flex: 1 1 24rem;
+  min-width: 0;
   align-items: center;
   gap: 24px;
 }
@@ -163,6 +184,7 @@ function formatDate(value?: Date | string | number) {
 .profile__info {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -202,6 +224,7 @@ function formatDate(value?: Date | string | number) {
 }
 
 .profile__actions {
+  max-width: 100%;
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
@@ -326,10 +349,6 @@ function formatDate(value?: Date | string | number) {
 @media (max-width: 720px) {
   .profile {
     padding: 20px 18px 40px;
-  }
-
-  .profile__header {
-    flex-wrap: wrap;
   }
 
   .profile__actions,
