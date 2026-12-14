@@ -3,9 +3,11 @@ import type {
   Course,
   CourseSummary,
 } from '~/interfaces/courses/course.interface'
+import DriveConnection from './DriveConnection.vue'
 import CourseCover from './CourseCover.vue'
 import { courseError, lessonCount } from './course-content'
 import { useAuthStore } from '~/store/auth'
+const development = import.meta.dev
 const props = defineProps<{ global?: boolean; catalog?: boolean }>()
 const auth = useAuthStore()
 const { $axios } = useNuxtApp()
@@ -70,6 +72,7 @@ async function create(endpoint: string) {
         >Crear curso</v-btn
       >
     </header>
+    <DriveConnection v-if="global && development" />
     <NuxtLink v-if="!global" :to="catalog ? base : base + '/catalog'">{{
       catalog ? 'Mis cursos' : 'Explorar cursos de KAIROS'
     }}</NuxtLink>
@@ -86,7 +89,10 @@ async function create(endpoint: string) {
     </p>
     <ul v-else class="course-list">
       <li v-for="course in courses" :key="course._id" class="course-panel">
-        <CourseCover :url="course.content.coverUrl" /><small class="badge"
+        <CourseCover
+          :endpoint="'/courses/' + course._id + '/media'"
+          :url="course.content.coverUrl"
+        /><small class="badge"
           >{{
             course.status === 'draft'
               ? 'Borrador'

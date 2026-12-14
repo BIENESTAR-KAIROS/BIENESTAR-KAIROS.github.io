@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import MediaView from './MediaView.vue'
+import { mediaId } from './course-media'
 import { httpsUrl } from './course-content'
-const props = defineProps<{ url?: string }>()
+const props = defineProps<{ url?: string; endpoint?: string }>()
 const failed = ref(false)
 watch(
   () => props.url,
@@ -11,8 +13,17 @@ watch(
 </script>
 <template>
   <div class="course-cover" aria-hidden="true">
+    <MediaView
+      v-if="mediaId(url) && !failed"
+      cover
+      :endpoint="endpoint"
+      kind="image"
+      alt=""
+      :url="url"
+      @failed="failed = true"
+    />
     <img
-      v-if="httpsUrl(url) && !failed"
+      v-else-if="httpsUrl(url) && !failed"
       :src="httpsUrl(url)"
       alt=""
       loading="lazy"

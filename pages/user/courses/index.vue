@@ -33,7 +33,10 @@ onMounted(load)
     <p v-else-if="!list.length">Tu institución aún no te ha asignado cursos.</p>
     <ul v-else class="course-list">
       <li v-for="item in list" :key="item._id" class="course-panel">
-        <CourseCover :url="item.coverUrl" />
+        <CourseCover
+          :endpoint="'/courses/mine/' + item._id + '/media'"
+          :url="item.coverUrl"
+        />
         <p class="badge">
           {{
             item.completed

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { CourseBlock } from '~/interfaces/courses/course.interface'
-import { youtubeEmbed, httpsUrl } from './course-content'
+import { youtubeEmbed } from './course-content'
+import MediaField from './MediaField.vue'
 import ItemActions from './ItemActions.vue'
 import FormattedText from './FormattedText.vue'
 import LessonBody from './LessonBody.vue'
@@ -205,19 +206,10 @@ function adjustCorrect(from: number, to: number | null) {
       rows="2"
       maxlength="12000"
     />
-    <v-text-field
+    <MediaField
       v-if="block.kind !== 'local'"
-      v-model.trim="block.url"
-      label="Enlace HTTPS del recurso"
-      type="url"
-      maxlength="2048"
-      :error-messages="
-        block.url && !httpsUrl(block.url) ? 'Usa un enlace HTTPS válido.' : ''
-      "
-    />
-    <img
-      v-if="block.kind === 'image' && httpsUrl(block.url)"
-      :src="httpsUrl(block.url)"
+      v-model="block.url"
+      :kind="block.kind"
       :alt="block.text"
     />
   </template>

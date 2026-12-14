@@ -12,10 +12,11 @@ import {
   courseError,
   newBlock,
   icons,
-  httpsUrl,
 } from './course-content'
 import CourseQuizPicker from './CourseQuizPicker.vue'
 import ItemActions from './ItemActions.vue'
+import { setupMedia } from './course-media'
+import MediaField from './MediaField.vue'
 import CoursePreview from './CoursePreview.vue'
 import BlockEditor from './BlockEditor.vue'
 const props = defineProps<{ global?: boolean; id: string }>()
@@ -33,6 +34,7 @@ const saved = ref(''),
   loading = ref(true),
   error = ref(''),
   notice = ref('')
+const media = setupMedia(props.id, content, flush, busy)
 const base = computed(() =>
   props.global ? '/admin/courses' : '/institute/courses',
 )
@@ -125,6 +127,7 @@ async function load() {
     content.value = data.content
     if (content.value.modules[0]) expanded.add(content.value.modules[0])
     preview.value = data.status !== 'draft'
+    if (data.status === 'draft') await media.load()
     conflicted = false
   } catch (e) {
     error.value = courseError(e, 'No pudimos cargar el curso.')
@@ -187,13 +190,14 @@ watch(
   { deep: true },
 )
 async function leaveEditor() {
+  if (media.loading.value) return false
   return (
     (await flush()) ||
     window.confirm('Hay cambios sin guardar. ¿Quieres salir?')
   )
 }
 function beforeUnload(event: BeforeUnloadEvent) {
-  if (dirty.value) {
+  if (dirty.value || media.loading.value) {
     event.preventDefault()
     event.returnValue = ''
   }
@@ -206,7 +210,11 @@ onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', beforeUnload)
 })
 async function action(name: 'publish' | 'copy' | 'use') {
-  if (busy.value || !course.value) return
+  if (busy.value || media.loading.value || !course.value) return
+  if (name === 'publish' && media.unused.value.length) {
+    error.value = 'Elimina los archivos sin usar antes de publicar.'
+    return
+  }
   busy.value = true
   error.value = ''
   try {
@@ -252,9 +260,12 @@ onMounted(load)
       <template v-if="course"
         ><div class="course-actions">
           <template v-if="course.status === 'draft'">
-            <v-btn variant="outlined" @click="preview = !preview">{{
-              preview ? 'Volver al editor' : 'Vista previa'
-            }}</v-btn>
+            <v-btn
+              :disabled="media.loading.value"
+              variant="outlined"
+              @click="preview = !preview"
+              >{{ preview ? 'Volver al editor' : 'Vista previa' }}</v-btn
+            >
             <v-btn
               v-if="dirty && error"
               variant="text"
@@ -265,6 +276,7 @@ onMounted(load)
             <v-btn
               class="course-primary"
               :loading="busy"
+              :disabled="media.loading.value"
               @click="action('publish')"
               >{{ global ? 'Publicar para todos' : 'Publicar curso' }}</v-btn
             >
@@ -301,12 +313,45 @@ onMounted(load)
         <v-btn v-if="!course" variant="text" @click="load">Reintentar</v-btn>
       </p>
     </header>
+    <div v-if="course?.status === 'draft' && !preview" class="file-status">
+      <p v-if="media.issue.value" role="alert">
+        {{ media.issue.value }}
+        <v-btn variant="text" @click="media.load">Actualizar lista</v-btn>
+      </p>
+      <p v-else-if="media.message.value" role="status">
+        {{ media.message.value }}
+      </p>
+      <section
+        v-if="media.unused.value.length && !media.loading.value && !dirty"
+        class="course-panel"
+      >
+        <h2>Archivos sin usar</h2>
+        <p>
+          Estos archivos ya no aparecen en el borrador. Elimínalos de OneDrive
+          antes de publicar.
+        </p>
+        <div
+          v-for="asset in media.unused.value"
+          :key="asset.file"
+          class="course-actions"
+        >
+          <span>{{ asset.name }}</span
+          ><v-btn variant="outlined" @click="media.remove(asset.file)"
+            >Eliminar archivo</v-btn
+          >
+        </div>
+      </section>
+    </div>
     <CoursePreview
       v-if="course && preview"
       :content="content"
       :quizzes="quizOptions"
     />
-    <fieldset v-else-if="course" :disabled="busy" class="editor-fields">
+    <fieldset
+      v-else-if="course"
+      :disabled="busy || media.loading.value"
+      class="editor-fields"
+    >
       <v-btn
         class="toggle-index"
         variant="outlined"
@@ -426,22 +471,11 @@ onMounted(load)
               "
             />
 
-            <v-text-field
-              v-model.trim="content.coverUrl"
-              type="url"
-              label="Portada · enlace HTTPS (opcional)"
-              maxlength="2048"
-              :error-messages="
-                content.coverUrl && !httpsUrl(content.coverUrl)
-                  ? 'Usa un enlace HTTPS válido.'
-                  : ''
-              "
-            />
-            <img
-              v-if="httpsUrl(content.coverUrl)"
-              :src="httpsUrl(content.coverUrl)"
+            <MediaField
+              v-model="content.coverUrl"
+              kind="image"
               alt="Vista previa de portada"
-              class="cover"
+              cover
             />
             <v-btn
               v-if="!content.modules.length"

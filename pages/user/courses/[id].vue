@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Classroom } from '~/interfaces/courses/course.interface'
+import { mediaEndpoint } from '~/components/courses/course-media'
 import CourseExam from '~/components/courses/CourseExam.vue'
 import LessonBody from '~/components/courses/LessonBody.vue'
 import CourseCover from '~/components/courses/CourseCover.vue'
@@ -13,6 +14,7 @@ definePageMeta({ key: (route) => route.path })
 const route = useRoute(),
   { $axios } = useNuxtApp()
 const endpoint = '/courses/mine/' + String(route.params.id)
+provide(mediaEndpoint, endpoint + '/media')
 const room = ref<Classroom>(),
   i = ref(0),
   busy = ref(false),

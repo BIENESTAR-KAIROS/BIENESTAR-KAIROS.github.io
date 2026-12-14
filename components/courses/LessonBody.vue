@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useDisplay } from 'vuetify'
 import type { ClassroomBlock } from '~/interfaces/courses/course.interface'
+import { mediaId } from './course-media'
+import MediaView from './MediaView.vue'
 import FormattedText from './FormattedText.vue'
 import { youtubeEmbed, httpsUrl as safeUrl } from './course-content'
 const props = defineProps<{
@@ -33,15 +35,22 @@ const selected = ref<Record<number, number>>({})
         <p>{{ block.text }}</p>
       </details></template
     >
-    <img
+    <MediaView
       v-else-if="block.kind === 'image'"
-      :src="safeUrl(block.url)"
+      kind="image"
+      :url="block.url"
       :alt="block.text"
     />
     <template v-else-if="block.kind === 'audio'"
       ><p>{{ block.text }}</p>
-      <audio controls preload="none" :src="safeUrl(block.url)"
+      <MediaView kind="audio" :alt="block.text" :url="block.url"
     /></template>
+    <MediaView
+      v-else-if="block.kind === 'document' && mediaId(block.url)"
+      kind="document"
+      :alt="block.text"
+      :url="block.url"
+    />
     <a
       v-else-if="block.kind === 'document'"
       :href="safeUrl(block.url)"
