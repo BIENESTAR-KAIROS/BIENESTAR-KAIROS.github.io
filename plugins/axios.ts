@@ -1,3 +1,4 @@
+import { escanorBase } from '~/utils/helpers/escanor'
 import axios from 'axios'
 import { useAuthStore } from '~/store/auth'
 import {
@@ -9,9 +10,13 @@ import {
 import { UserRolEnum } from '~/interfaces/user/enum/user-rol.enum'
 
 export default defineNuxtPlugin((nuxtApp) => {
-  const api = axios.create({
-    baseURL: nuxtApp.$config.public.apiBase + nuxtApp.$config.public.apiVersion,
-  })
+  const config = nuxtApp.$config.public
+  const baseURL =
+    escanorBase(
+      window.location.origin,
+      process.env.PROD ? config.apiBase : config.apiLocalBase,
+    ) + config.apiVersion
+  const api = axios.create({ baseURL })
 
   api.interceptors.request.use((config) => {
     const auth = useAuthStore()
@@ -44,13 +49,7 @@ export default defineNuxtPlugin((nuxtApp) => {
       delete config.headers['X-Kairos-Institution']
       delete config.headers['x-kairos-institution']
     }
-    if (process.env.PROD) {
-      config.baseURL =
-        nuxtApp.$config.public.apiBase + nuxtApp.$config.public.apiVersion
-    } else {
-      config.baseURL =
-        nuxtApp.$config.public.apiLocalBase + nuxtApp.$config.public.apiVersion
-    }
+    config.baseURL = baseURL
     return config
   })
 

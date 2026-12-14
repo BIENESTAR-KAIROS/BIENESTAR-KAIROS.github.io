@@ -7,17 +7,46 @@ import { courseError } from './course-content'
 const { $axios } = useNuxtApp()
 const route = useRoute()
 const base = '/integrations/onedrive'
-const key = 'kairos-drive-proof'
+const props = defineProps<{ environment: 'DEV' | 'PROD' }>()
+const key = 'kairos-drive-proof-' + props.environment
 const status = ref<DriveStatus>()
 const busy = ref(false),
   error = ref(''),
   notice = ref('')
+const certificate = computed(() => status.value?.certificate)
+const expiration = computed(() =>
+  certificate.value
+    ? new Date(certificate.value.expiresAt).toLocaleDateString('es-MX', {
+        dateStyle: 'long',
+        timeZone: 'America/Mexico_City',
+      })
+    : '',
+)
+const canManage = computed(
+  () => status.value?.environment === props.environment && status.value.enabled,
+)
+function update(data: DriveStatus) {
+  if (data.environment !== props.environment) {
+    status.value = undefined
+    error.value =
+      'El ambiente de OneDrive no coincide con el de KAIROS. Revisa la configuración de Escanor.'
+    return
+  }
+  status.value = data
+  if (data.verificationFailed)
+    error.value =
+      'No se pudo verificar el acceso. Vuelve a comprobarlo o reconecta la cuenta vinculada.'
+}
 async function run(action: 'status' | 'connect' | 'complete' | 'disconnect') {
-  if (busy.value) return
+  if (
+    busy.value ||
+    (['connect', 'disconnect'].includes(action) && !canManage.value)
+  )
+    return
   if (
     action === 'disconnect' &&
     !window.confirm(
-      'Se pausará el acceso a las imágenes y los audios de todos los cursos de DEV. Los archivos se conservarán. ¿Desconectar?',
+      `Se pausará el acceso a las imágenes, audios y PDF de todos los cursos de ${props.environment}. Los archivos se conservarán. ¿Desconectar?`,
     )
   )
     return
@@ -41,16 +70,19 @@ async function run(action: 'status' | 'connect' | 'complete' | 'disconnect') {
           'La autorización no se completó. Vuelve a conectar en esta pestaña.'
         return
       }
-      status.value = (
-        await $axios.post<DriveStatus>(base + '/complete', { state, proof })
-      ).data
-      notice.value = 'Conexión guardada en este servidor de desarrollo.'
+      update(
+        (await $axios.post<DriveStatus>(base + '/complete', { state, proof }))
+          .data,
+      )
+      if (!error.value)
+        notice.value = 'Conexión guardada en ' + props.environment + '.'
     } else if (action === 'disconnect') {
-      status.value = (await $axios.post<DriveStatus>(base + '/disconnect')).data
-      notice.value = 'Conexión eliminada de este servidor.'
+      update((await $axios.post<DriveStatus>(base + '/disconnect')).data)
+      if (!error.value)
+        notice.value = 'OneDrive se desconectó de ' + props.environment + '.'
     } else {
-      status.value = (await $axios.get<DriveStatus>(base)).data
-      if (status.value.connected) notice.value = 'Acceso verificado.'
+      update((await $axios.get<DriveStatus>(base)).data)
+      if (status.value?.connected) notice.value = 'Acceso verificado.'
     }
   } catch (e) {
     error.value = courseError(
@@ -64,47 +96,67 @@ async function run(action: 'status' | 'connect' | 'complete' | 'disconnect') {
 onMounted(() => run(route.query.onedrive ? 'complete' : 'status'))
 </script>
 <template>
-  <section
-    v-if="status?.enabled !== false"
-    aria-label="Conexión de OneDrive"
-    class="drive"
-  >
+  <section aria-label="Conexión de OneDrive" class="drive">
     <div class="drive-info">
       <v-icon icon="mdi-cloud-outline" aria-hidden="true" size="30" />
       <div>
-        <strong>OneDrive · DEV</strong>
-        <p role="status">
-          {{
-            busy
-              ? 'Comprobando la conexión…'
-              : error
-                ? 'Conexión por revisar'
-                : status?.connected
-                  ? 'Conectado · ' + status.folder
-                  : 'Conecta la cuenta de SIATSA para subir imágenes y audios.'
-          }}
-        </p>
+        <strong>OneDrive · {{ environment }}</strong>
+        <div role="status">
+          <p v-if="busy">Comprobando la conexión…</p>
+          <p v-else-if="!error && status && !status.requested">
+            OneDrive está desactivado en {{ environment }}.
+          </p>
+          <p v-else-if="!error && status && !status.configured">
+            Revisa las credenciales y la configuración de este ambiente en
+            Escanor.
+          </p>
+          <p v-else-if="!error && status?.connected">
+            Conectado · {{ status.folder }}
+          </p>
+          <p v-else-if="!error && canManage">
+            Conecta la cuenta de SIATSA para subir imágenes, audios y PDF.
+          </p>
+          <small v-if="notice">{{ notice }}</small>
+        </div>
+        <template v-if="certificate">
+          <p v-if="!certificate.valid" role="alert">
+            El certificado está fuera de vigencia. Revisa las fechas y la
+            renovación en Escanor.
+          </p>
+          <p v-else-if="certificate.warning" role="alert">
+            Renueva el certificado antes del {{ expiration }}.
+            {{
+              certificate.daysRemaining === 1
+                ? 'Queda un día o menos.'
+                : 'Quedan ' + certificate.daysRemaining + ' días.'
+            }}
+          </p>
+          <p v-else>Certificado vigente hasta el {{ expiration }}.</p>
+        </template>
         <p v-if="error" role="alert">{{ error }}</p>
-        <small v-if="notice">{{ notice }}</small>
       </div>
     </div>
     <div class="course-actions">
       <v-btn
-        v-if="!status?.connected || error"
+        v-if="canManage && (!status?.connected || error)"
         variant="outlined"
         :disabled="busy"
         @click="run('connect')"
-        >{{ status?.connected ? 'Reconectar' : 'Conectar OneDrive' }}</v-btn
+        >{{
+          status?.connected || status?.verificationFailed
+            ? 'Reconectar'
+            : 'Conectar OneDrive'
+        }}</v-btn
       >
       <v-btn
-        v-if="status?.connected || error"
+        v-if="status || error"
         variant="outlined"
         :disabled="busy"
         @click="run('status')"
         >Verificar</v-btn
       >
       <v-btn
-        v-if="status?.connected"
+        v-if="canManage && status?.connected"
         variant="text"
         :disabled="busy"
         @click="run('disconnect')"
@@ -129,6 +181,13 @@ onMounted(() => run(route.query.onedrive ? 'complete' : 'status'))
   border-radius: 20px;
   background: white;
   color: var(--course-ink);
+}
+.drive-info,
+.drive-info > div {
+  min-width: 0;
+}
+.drive-info {
+  flex: 1 1 300px;
 }
 .drive p {
   margin: 2px 0;

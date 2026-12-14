@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { driveEnvironment } from '~/utils/helpers/escanor'
 import type {
   Course,
   CourseSummary,
@@ -7,7 +8,7 @@ import DriveConnection from './DriveConnection.vue'
 import CourseCover from './CourseCover.vue'
 import { courseError, lessonCount } from './course-content'
 import { useAuthStore } from '~/store/auth'
-const development = import.meta.dev
+const environment = driveEnvironment(window.location.origin)
 const props = defineProps<{ global?: boolean; catalog?: boolean }>()
 const auth = useAuthStore()
 const { $axios } = useNuxtApp()
@@ -72,7 +73,7 @@ async function create(endpoint: string) {
         >Crear curso</v-btn
       >
     </header>
-    <DriveConnection v-if="global && development" />
+    <DriveConnection v-if="global && environment" :environment="environment" />
     <NuxtLink v-if="!global" :to="catalog ? base : base + '/catalog'">{{
       catalog ? 'Mis cursos' : 'Explorar cursos de KAIROS'
     }}</NuxtLink>

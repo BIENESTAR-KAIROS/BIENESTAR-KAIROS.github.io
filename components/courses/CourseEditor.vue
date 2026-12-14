@@ -322,7 +322,12 @@ onMounted(load)
         {{ media.message.value }}
       </p>
       <section
-        v-if="media.unused.value.length && !media.loading.value && !dirty"
+        v-if="
+          media.available.value &&
+          media.unused.value.length &&
+          !media.loading.value &&
+          !dirty
+        "
         class="course-panel"
       >
         <h2>Archivos sin usar</h2>

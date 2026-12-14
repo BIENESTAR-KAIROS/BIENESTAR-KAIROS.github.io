@@ -6,7 +6,6 @@ import { httpsUrl } from './course-content'
 const props = defineProps<{ kind: MediaKind; alt: string; cover?: boolean }>()
 const url = defineModel<string>()
 const editor = inject(mediaEditor)
-const dev = import.meta.dev
 const localFile = computed(() => mediaId(url.value))
 const limits = computed(() => (props.kind === 'image' ? 5 : 25))
 const types = computed(() =>
@@ -81,7 +80,7 @@ async function remove() {
           url && !httpsUrl(url) ? 'Usa un enlace HTTPS válido.' : ''
         "
       />
-      <div v-if="editor && dev && !url" class="upload-line">
+      <div v-if="editor?.available.value && !url" class="upload-line">
         <input
           ref="picker"
           type="file"
@@ -114,6 +113,7 @@ async function remove() {
     <div v-else-if="editor" class="upload-line">
       <strong>{{ editor.name(localFile) }}</strong>
       <v-btn
+        v-if="editor.available.value"
         variant="text"
         prepend-icon="mdi-trash-can-outline"
         :disabled="editor.loading.value"

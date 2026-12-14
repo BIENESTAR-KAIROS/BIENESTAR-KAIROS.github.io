@@ -1,7 +1,9 @@
+import { driveEnvironment } from '~/utils/helpers/escanor'
 import type { InjectionKey, Ref } from 'vue'
 import type { CourseContent } from '~/interfaces/courses/course.interface'
 import type {
   CourseMedia,
+  DriveAvailability,
   MediaKind,
 } from '~/interfaces/courses/media.interface'
 import { courseError } from './course-content'
@@ -21,6 +23,7 @@ export function setupMedia(
   const endpoint = '/courses/' + id + '/media'
   provide(mediaEndpoint, endpoint)
   const { $axios } = useNuxtApp()
+  const available = ref(false)
   const assets = ref<CourseMedia[]>([])
   const issue = ref(''),
     message = ref(''),
@@ -39,16 +42,23 @@ export function setupMedia(
   const name = (file: string) =>
     assets.value.find((asset) => asset.file === file)?.name || file
   async function load() {
-    if (!import.meta.dev) return
+    const environment = driveEnvironment(window.location.origin)
+    if (!environment) return
+    available.value = false
+    issue.value = ''
     try {
+      const { data } = await $axios.get<DriveAvailability>(
+        '/integrations/onedrive/availability',
+      )
+      if (data.environment !== environment || !data.available) return
       assets.value = (await $axios.get<CourseMedia[]>(endpoint)).data
-      issue.value = ''
+      available.value = true
     } catch (e) {
       issue.value = courseError(e, 'No se pudo cargar la lista de archivos.')
     }
   }
   async function change(action: () => Promise<void>) {
-    if (busy.value || loading.value) return
+    if (!available.value || busy.value || loading.value) return
     loading.value = true
     message.value = ''
     issue.value = ''
@@ -103,13 +113,13 @@ export function setupMedia(
       message.value = 'Archivo eliminado de OneDrive.'
     })
   }
-  const editor = { upload, remove, name, loading, count }
+  const editor = { available, upload, remove, name, loading, count }
   provide(mediaEditor, editor)
   return { ...editor, load, issue, message, unused }
 }
 export const mediaEditor: InjectionKey<
   Pick<
     ReturnType<typeof setupMedia>,
-    'upload' | 'remove' | 'name' | 'loading' | 'count'
+    'available' | 'upload' | 'remove' | 'name' | 'loading' | 'count'
   >
 > = Symbol('media-editor')
