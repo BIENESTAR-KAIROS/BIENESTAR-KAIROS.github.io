@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import axios from 'axios'
+import type { Classroom } from '~/interfaces/courses/course.interface'
+import { readyToFinish } from '~/components/courses/course-content'
 import RecommendationSource from '../recomendations/recommendation-source.vue'
 import { useAuthStore } from '~/store/auth'
 import type { DefinitionSubmissionResult } from '~/interfaces/quizzes/definition-result.interface'
@@ -23,6 +25,12 @@ import {
 } from '~/utils/helpers/student-questionnaire'
 
 const route = useRoute()
+const returnCourse = computed(() =>
+  typeof route.query.course === 'string' &&
+  /^[a-f0-9]{24}$/.test(route.query.course)
+    ? '/user/courses/' + route.query.course
+    : '',
+)
 const { $axios } = useNuxtApp()
 const definition = ref<StudentQuestionnaireDefinition | null>(null)
 const answers = ref<StudentAnswers>({})
@@ -158,6 +166,27 @@ function next() {
   const nextQuestion = visible.value[position.value + 1]
   if (nextQuestion) void selectQuestion(nextQuestion._id)
 }
+const courseNotice = ref('')
+async function checkCourse(assignment: string, quiz: string) {
+  const endpoint = '/courses/mine/' + assignment
+  try {
+    const { data } = await $axios.get<Classroom>(endpoint)
+    if (!data.finalQuizzes.some((q) => q.id === quiz)) return
+    const room = readyToFinish(data)
+      ? (
+          await $axios.post<Classroom>(endpoint + '/advance', {
+            lesson: data.nextLesson,
+          })
+        ).data
+      : data
+    courseNotice.value = room.completed
+      ? 'Curso completado.'
+      : 'Vuelve al curso para revisar los requisitos pendientes.'
+  } catch {
+    courseNotice.value =
+      'Vuelve al curso para actualizar el estado de tu entrega.'
+  }
+}
 async function submit() {
   if (auth.isStudentPreview) return
   if (submitting.value || saved.value || !definition.value) return
@@ -193,6 +222,8 @@ async function submit() {
       )
     ).data
     removeQuestionnaireDraft(studentId.value, definition.value._id)
+    if (returnCourse.value)
+      void checkCourse(String(route.query.course), definition.value._id)
     await nextTick()
     questionHeading.value?.focus()
   } catch (error) {
@@ -271,7 +302,13 @@ async function submit() {
           </li>
         </ul>
       </div>
-      <NuxtLink to="/user/quiz" class="definition-quiz__exit"
+      <template v-if="returnCourse">
+        <p>{{ courseNotice }}</p>
+        <NuxtLink :to="returnCourse" class="definition-quiz__exit"
+          >Volver al curso</NuxtLink
+        >
+      </template>
+      <NuxtLink v-else to="/user/quiz" class="definition-quiz__exit"
         >Continuar con mis cuestionarios</NuxtLink
       >
     </section>
@@ -351,7 +388,17 @@ async function submit() {
         </div>
       </nav>
     </fieldset>
-    <NuxtLink to="/user/dashboard" class="definition-quiz__exit">
+    <NuxtLink
+      v-if="returnCourse && !saved"
+      :to="returnCourse"
+      class="definition-quiz__exit"
+      >Volver al curso</NuxtLink
+    >
+    <NuxtLink
+      v-else-if="!returnCourse"
+      to="/user/dashboard"
+      class="definition-quiz__exit"
+    >
       Volver al inicio
     </NuxtLink>
   </main>

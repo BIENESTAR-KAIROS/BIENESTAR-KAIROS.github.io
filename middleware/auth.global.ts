@@ -6,6 +6,8 @@ const unAuthRoutes = ['/', '/register', '/institute/login', '/forgot-password']
 
 const authRoutes: string[] = [
   // ? INSTITUTE links
+  '/admin/courses',
+  '/institute/courses',
   '/institute/stats',
   '/institute/my-users',
   '/institute/dashboard',
@@ -15,6 +17,7 @@ const authRoutes: string[] = [
   '/institute/specialists',
 
   // ? USERS links
+  '/user/courses',
   '/user/quiz',
   '/user/news',
   '/user/history',

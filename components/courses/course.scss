@@ -1,0 +1,212 @@
+.course-page {
+  &.course-participant {
+    --course-accent: #065c5d;
+    --course-ink: #04474a;
+    --course-soft: #e5f4f2;
+    color: #193f40;
+  }
+  --course-accent: #5c4a75;
+  --course-ink: #3c2f52;
+  --course-soft: #f0eaf5;
+  font-family: 'Figtree', sans-serif;
+  overflow-wrap: anywhere;
+  a,
+  summary {
+    color: var(--course-accent);
+    font-weight: 650;
+  }
+  summary {
+    cursor: pointer;
+    padding-block: 8px;
+  }
+  p[role='alert'] {
+    color: #922738;
+    background: #fff0f1;
+    padding: 10px;
+    border-radius: 12px;
+  }
+  .badge {
+    display: inline-block;
+    background: var(--course-soft);
+    color: var(--course-ink);
+    border-radius: 24px;
+    padding: 5px 12px;
+    font-size: 0.88rem;
+    font-weight: 650;
+  }
+  .course-list li {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+  }
+  .course-list .course-cover {
+    width: 100%;
+  }
+  .course-list h2 {
+    margin-block: 10px 6px;
+  }
+  .course-list .course-actions {
+    margin-top: auto;
+    padding-top: 16px;
+  }
+  .course-list p {
+    margin-bottom: 8px;
+  }
+  .v-label,
+  .v-messages {
+    opacity: 1;
+  }
+  .v-progress-linear {
+    color: var(--course-accent);
+  }
+  .v-btn:not(.v-btn--icon) {
+    white-space: normal;
+    height: auto;
+    min-height: 42px;
+    padding-block: 8px;
+  }
+  .v-btn__content {
+    white-space: inherit;
+  }
+  .v-btn:focus-visible {
+    box-shadow:
+      0 0 0 2px white,
+      0 0 0 5px var(--course-accent);
+  }
+
+  max-width: 1120px;
+  margin: auto;
+  padding: 28px 32px;
+  color: #342f40;
+  &.course-admin {
+    --course-accent: #04474a;
+    --course-ink: #07383b;
+    --course-soft: #e5f4f2;
+    color: #203b3d;
+  }
+  header,
+  .course-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  header {
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  h1 {
+    font-size: clamp(1.55rem, 3vw, 2rem);
+  }
+  h2 {
+    font-size: 1.3rem;
+  }
+  .course-primary {
+    background: var(--course-accent);
+    color: white;
+  }
+  .v-btn {
+    text-transform: none;
+    letter-spacing: normal;
+    border-radius: 24px;
+  }
+  .course-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+    gap: 16px;
+    list-style: none;
+    padding: 0;
+  }
+  .course-panel {
+    background: white;
+    border: 1px solid #d8d4df;
+    border-radius: 20px;
+    padding: 20px;
+    margin-block: 12px;
+    overflow-wrap: anywhere;
+  }
+  .course-actions {
+    margin-block: 12px;
+  }
+  :focus-visible {
+    outline: 3px solid var(--course-accent);
+    outline-offset: 2px;
+  }
+  @media (max-width: 700px) {
+    padding: 20px 16px;
+    .course-panel {
+      padding: 16px;
+    }
+  }
+}
+
+.course-page {
+  .course-table {
+    width: 100%;
+    text-align: left;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 0.94rem;
+  }
+  .course-table th {
+    background: var(--course-soft);
+    color: var(--course-ink);
+  }
+  .course-table td,
+  .course-table th {
+    padding: 12px 8px;
+    border-bottom: 1px solid #e2dfe9;
+  }
+  .course-table td:first-child {
+    max-width: 240px;
+  }
+  .course-table .v-progress-linear {
+    margin-top: 6px;
+  }
+  .course-actions .v-input {
+    min-width: min(100%, 200px);
+  }
+  .v-tabs .v-btn.v-tab {
+    border-radius: 0;
+    color: var(--course-accent);
+  }
+  @media (max-width: 1050px) {
+    .course-table,
+    .course-table tbody,
+    .course-table tr {
+      display: block;
+    }
+    .course-table thead {
+      position: absolute;
+      clip-path: inset(50%);
+      height: 1px;
+      overflow: hidden;
+    }
+    .course-table tr {
+      padding: 12px 0;
+      border-top: 1px solid #ddd5e7;
+    }
+    .course-table td,
+    .course-table td:first-child {
+      display: block;
+      border: 0;
+      max-width: none;
+      padding: 5px 0;
+    }
+    .course-table td::before {
+      display: block;
+      content: attr(data-label);
+      font-weight: 650;
+    }
+  }
+}
+
+@media (max-width: 600px) {
+  .course-page .v-tabs .v-tab.v-btn {
+    min-width: 0;
+    flex: 1 1 0;
+    padding-inline: 2px;
+    font-size: clamp(0.73rem, 3.4vw, 0.86rem);
+  }
+}

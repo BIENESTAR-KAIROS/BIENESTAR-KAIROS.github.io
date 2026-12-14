@@ -13,6 +13,10 @@ Ventana de referencia: 8 de agosto a 22 de septiembre de 2026 (45 días transcur
 
 **Actualización de navegación · 26 de noviembre de 2026.** «Especialistas» está en los menús de administración general e institucional. En «Conoce especialistas», cada ficha identifica su procedencia con «Recomendación de KAIROS» o «Servicio de tu institución». El PDF conserva la navegación de la auditoría inicial.
 
+**Actualización de navegación y cursos · 14 de diciembre de 2026.** El carrito institucional se muestra en Mis cuestionarios y su catálogo. El editor y el aula comparten un índice lateral desplegable en móvil. Cada recurso tiene acciones contextuales. El avance combina barra, texto y porcentaje de lecciones recorridas. La finalización se indica por separado. Las portadas son opcionales. Seguimiento se organiza por asignación, con Resumen, Asignaciones y Participantes. Se conservan las variantes institucional, de administración y de participante. El PDF aún no incorpora estos cambios.
+
+**Actualización de navegación · 11 de diciembre de 2026.** Administración general publica plantillas en «Cursos globales». En el panel institucional, «Cursos disponibles» permite usar una versión publicada o crear una copia editable. «Mis cursos» reúne borradores, cursos publicados y referencias. En la navegación del participante, «Mis cursos» lleva a sus asignaciones y al aula. El PDF conserva la navegación anterior.
+
 ## 1. Brandbook del producto digital
 
 Criterios visuales y editoriales para evolucionar la aplicación.

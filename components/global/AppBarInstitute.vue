@@ -19,6 +19,12 @@ const navLinks = [
     to: '/institute/quizzes/catalog',
     icon: 'catalog',
   },
+  {
+    title: 'Cursos disponibles',
+    to: '/institute/courses/catalog',
+    icon: 'catalog',
+  },
+  { title: 'Mis cursos', to: '/institute/courses', icon: 'clipboard' },
   { title: 'Mis cuestionarios', to: '/institute/quizzes', icon: 'clipboard' },
   {
     title: 'Recomendaciones',
@@ -40,11 +46,17 @@ const canViewAdmin = computed(
 const isOpen = computed(() => appStore.isNavBarOpen)
 
 const isActive = (to: string) =>
-  route.path === '/institute/quizzes/catalog'
+  ['/institute/quizzes/catalog', '/institute/courses/catalog'].includes(
+    route.path,
+  )
     ? route.path === to
     : route.path.startsWith(to)
 
-const institute = computed(() => authStore.activeInstitute)
+const institute = computed(() =>
+  authStore.isInstitutionContext
+    ? authStore.activeInstitute
+    : (authStore.membershipInstitution ?? authStore.activeInstitute),
+)
 
 const campus = computed(() => institute.value?.campuses?.[0]?.name)
 

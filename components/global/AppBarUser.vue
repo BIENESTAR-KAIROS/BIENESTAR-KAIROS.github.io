@@ -13,6 +13,7 @@ const { mobile } = useDisplay()
 
 const spaceLinks = [
   { title: 'Inicio', to: '/user/dashboard', icon: 'home' },
+  { title: 'Mis cursos', to: '/user/courses', icon: 'clipboard' },
   { title: 'Queremos conocerte', to: '/user/quiz', icon: 'clipboard' },
   { title: 'Queremos ayudarte', to: '/user/get-help', icon: 'heart' },
 ]

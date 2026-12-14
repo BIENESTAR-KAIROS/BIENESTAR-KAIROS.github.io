@@ -139,6 +139,20 @@ async function logout() {
           />Especialistas</NuxtLink
         >
         <NuxtLink
+          to="/admin/courses"
+          class="admin-navigation__link"
+          :class="{
+            'admin-navigation__link--active':
+              route.path.startsWith('/admin/courses'),
+          }"
+          :aria-current="
+            route.path.startsWith('/admin/courses') ? 'page' : undefined
+          "
+          @click="closeMenu"
+          ><v-icon icon="mdi-school-outline" aria-hidden="true" />Cursos
+          globales</NuxtLink
+        >
+        <NuxtLink
           to="/admin/quizzes"
           class="admin-navigation__link"
           :class="{

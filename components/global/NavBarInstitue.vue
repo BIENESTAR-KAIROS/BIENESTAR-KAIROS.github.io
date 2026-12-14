@@ -3,6 +3,10 @@ import QuestionnaireCart from '~/components/institute/my-quizzes/questionnaire-c
 import { useAppStore } from '~/store/app'
 import { useDisplay } from 'vuetify'
 
+const route = useRoute()
+const showCart = computed(() =>
+  ['/institute/quizzes', '/institute/quizzes/catalog'].includes(route.path),
+)
 const appStore = useAppStore()
 const { smAndDown } = useDisplay()
 
@@ -28,7 +32,7 @@ function openNavBar() {
 
     <template #append>
       <div class="mobile-brand-actions">
-        <QuestionnaireCart />
+        <QuestionnaireCart v-if="showCart" />
         <NuxtLink href="/institute/dashboard" aria-label="Inicio de Kairos">
           <v-img
             src="/logo-white.png"
@@ -40,7 +44,7 @@ function openNavBar() {
       </div>
     </template>
   </v-app-bar>
-  <QuestionnaireCart v-else floating />
+  <QuestionnaireCart v-else-if="showCart" floating />
 </template>
 
 <style scoped>
