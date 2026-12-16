@@ -73,15 +73,22 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
 
       // Try refreshing auth
       try {
-        await authStore.refreshAuth()
-
-        if (authStore.isAuthenticated && !authStore.user) {
-          await authStore.getMyUser()
+        await authStore.refreshAuth(to.fullPath)
+        authStore.navigationFailed = false
+      } catch {
+        if (isValidRoute(to.path, authRoutes)) {
+          if (authStore.accessToken && from.matched.length) {
+            authStore.navigationFailed = true
+            return abortNavigation()
+          }
+          return abortNavigation(
+            createError({
+              statusCode: 503,
+              statusMessage:
+                'No pudimos comprobar tu sesión. Revisa tu conexión y vuelve a intentarlo.',
+            }),
+          )
         }
-      } catch (error) {
-        console.error(`Error refreshing auth`, error)
-
-        await authStore.clearAuth()
       }
 
       const isAuthenticated = authStore.isAuthenticated
@@ -188,10 +195,13 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
           return navigateTo(mainUserAuthRoute)
         }
       }
-    } catch (error) {
-      console.error(`Error checking auth`, error)
-      await authStore.clearAuth()
-      return navigateTo('/')
+    } catch {
+      return abortNavigation(
+        createError({
+          statusCode: 503,
+          statusMessage: 'No pudimos verificar el acceso. Vuelve a intentarlo.',
+        }),
+      )
     } finally {
       authStore.isLoading = false
     }

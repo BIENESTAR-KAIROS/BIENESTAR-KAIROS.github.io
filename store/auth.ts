@@ -1,4 +1,11 @@
 import {
+  tokenInfo,
+  readSession,
+  rememberRoute,
+  clearSessionDrafts,
+  type BrowserSession,
+} from '~/utils/helpers/session'
+import {
   institutionTerms,
   availableCampuses,
 } from '~/utils/helpers/institution-structure'
@@ -8,7 +15,10 @@ import { useQuizStore } from './quiz'
 import { useUserStore } from './user'
 import { clearQuestionnaireDrafts } from '~/utils/helpers/student-questionnaire-draft'
 
-import type { ILoginResponse } from '~/interfaces/login/login-response.interface'
+import type {
+  AccessGrant,
+  ILoginResponse,
+} from '~/interfaces/login/login-response.interface'
 import type { IUser } from '~/interfaces/user/user.interface'
 import type { IInstitute } from '~/interfaces/institute/institute.interface'
 import type { StatisticsSession } from '~/interfaces/stats/statistics-period.interface'
@@ -21,6 +31,12 @@ export const useAuthStore = defineStore('auth', {
       accessToken: '',
       isLoading: false,
       expiresAt: 0,
+      sessionId: '',
+      sessionEnded: false,
+      navigationFailed: false,
+      signingOut: false,
+      renewing: false,
+      renewalFailed: false,
       membershipInstitution: null as IInstitute | null,
       institutionContext: null as IInstitute | null,
       institutionContextError: '',
@@ -116,39 +132,114 @@ export const useAuthStore = defineStore('auth', {
         this.membershipInstitution = data
     },
     async setAuth(session: ILoginResponse) {
+      const owner = session.user._id || session.user.id
+      const info = tokenInfo(session.accessToken)
+      if (info.sub !== owner || info.expiresAt <= Date.now())
+        throw new Error('Sesión inválida')
       this.clearInstitutionContext()
       this.membershipInstitution = null
-      clearQuestionnaireDrafts(session.user._id || session.user.id)
-      const nuxtApp = useNuxtApp()
-      this.accessToken = session.accessToken
-      this.user = session.user
-
-      this.user.lastAccess = new Date(this.user.lastAccess || 0)
-      this.expiresAt = new Date().getTime() + 1080000
-      // Set new auth1
-      /*
-      const expiresAtInMs = auth.expiresIn * 1000
-      this.auth = {
-        idToken: auth.idToken,
-        refreshToken: auth.refreshToken,
-        expiresAt: expiresAtInMs,
-      }*/
-
-      // Set axios auth header
-      nuxtApp.$axios.defaults.headers.common.Authorization = `Bearer ${this.accessToken}`
-
-      // Set auth on local storage
-      window.localStorage.setItem(
-        'auth',
-        JSON.stringify({
-          accessToken: this.accessToken,
-          expiresAt: this.expiresAt,
-          user: this.user,
-        }),
+      clearQuestionnaireDrafts(owner)
+      clearSessionDrafts(owner)
+      session.user.lastAccess = new Date(session.user.lastAccess || 0)
+      this.useSession(
+        { ...info, accessToken: session.accessToken, user: session.user },
+        true,
       )
-
-      // Set user profile
-      //await this.getMyUser()
+    },
+    useSession(saved: BrowserSession, persist = false) {
+      const { accessToken, expiresAt, user, sessionId } = saved
+      if (persist)
+        localStorage.setItem(
+          'auth',
+          JSON.stringify({ accessToken, expiresAt, user, sessionId }),
+        )
+      if (this.sessionId !== sessionId || !this.user) this.user = user
+      this.sessionId = sessionId
+      this.accessToken = accessToken
+      this.expiresAt = expiresAt
+      this.sessionEnded = false
+      this.renewalFailed = false
+      useNuxtApp().$axios.defaults.headers.common.Authorization =
+        'Bearer ' + accessToken
+    },
+    expire(destination?: string) {
+      if (!this.accessToken) return
+      const owner = this.user?._id || this.user?.id
+      if (owner)
+        rememberRoute(
+          owner,
+          destination || useNuxtApp().$router.currentRoute.value.fullPath,
+        )
+      this.sessionEnded = true
+      this.clearAuth()
+    },
+    async renew() {
+      if (this.renewing || this.signingOut || !this.accessToken) return
+      const { $axios } = useNuxtApp()
+      const token = this.accessToken
+      const id = this.sessionId
+      this.renewing = true
+      const perform = async () => {
+        const saved = readSession()
+        if (
+          !saved ||
+          saved.sessionId !== id ||
+          this.sessionId !== id ||
+          this.signingOut
+        )
+          return
+        if (saved.accessToken !== token) {
+          this.useSession(saved)
+          return
+        }
+        if (Date.now() >= saved.expiresAt) return this.expire()
+        const { data } = await $axios.post<AccessGrant>(
+          '/auth/refresh',
+          undefined,
+          {
+            headers: { Authorization: 'Bearer ' + token },
+            timeout: 10000,
+          },
+        )
+        // Logout and a different login always win over an in-flight response.
+        if (
+          this.signingOut ||
+          this.accessToken !== token ||
+          readSession()?.accessToken !== token
+        )
+          return
+        const next = tokenInfo(data.accessToken)
+        if (
+          next.sub !== (saved.user._id || saved.user.id) ||
+          next.expiresAt <= saved.expiresAt ||
+          next.expiresAt !== data.expiresAt * 1000
+        )
+          throw new Error('Renovación inválida')
+        this.useSession(
+          {
+            ...saved,
+            accessToken: data.accessToken,
+            expiresAt: next.expiresAt,
+          },
+          true,
+        )
+      }
+      try {
+        if (navigator.locks)
+          await navigator.locks.request('kairos-auth-renew', perform)
+        else await perform()
+      } catch (error) {
+        if (
+          this.accessToken !== token ||
+          this.signingOut ||
+          readSession()?.accessToken !== token
+        )
+          return
+        if (isAxiosError(error) && error.response?.status === 401) this.expire()
+        else this.renewalFailed = true
+      } finally {
+        this.renewing = false
+      }
     },
     async validateStatisticsSession(signal?: AbortSignal) {
       const token = this.accessToken
@@ -190,6 +281,16 @@ export const useAuthStore = defineStore('auth', {
       return data
     },
     async logout() {
+      if (this.signingOut) throw new Error('Cierre en curso')
+      this.signingOut = true
+      try {
+        await this.revokeSession()
+      } finally {
+        this.signingOut = false
+      }
+    },
+    async revokeSession() {
+      const sessionId = this.sessionId
       const { $axios } = useNuxtApp()
       const token = this.accessToken
       if (token) {
@@ -208,13 +309,19 @@ export const useAuthStore = defineStore('auth', {
           }
         }
       }
-      if (this.accessToken !== token) {
+      if (this.accessToken !== token && this.sessionId !== sessionId) {
         throw new Error('La sesión cambió. Vuelve a intentarlo.')
       }
       clearQuestionnaireDrafts()
+      clearSessionDrafts()
       this.clearAuth()
     },
-    clearAuth() {
+    clearAuth(remove = true) {
+      if (remove && readSession()?.sessionId === this.sessionId)
+        localStorage.removeItem('auth')
+      this.sessionId = ''
+      this.renewalFailed = false
+      this.navigationFailed = false
       this.membershipInstitution = null
       this.clearInstitutionContext()
       this.institutionContextError = ''
@@ -228,49 +335,46 @@ export const useAuthStore = defineStore('auth', {
       // Clear axios auth header
       nuxtApp.$axios.defaults.headers.common.Authorization = ''
 
-      // Clear auth on local storage
-      window.localStorage.removeItem('auth')
-
       // Clear user profile
       this.user = null
     },
-    async refreshAuth() {
-      const nuxtApp = useNuxtApp()
-      const localAuth = window.localStorage.getItem('auth')
-
-      const auth = localAuth
-        ? JSON.parse(localAuth).accessToken
-        : this.accessToken
-      this.expiresAt = localAuth
-        ? JSON.parse(localAuth).expiresAt
-        : this.expiresAt
-
-      if (auth) {
-        const now = new Date().getTime()
-
-        if (now < this.expiresAt) {
-          this.accessToken = auth
-
-          // Set axios auth header
-          nuxtApp.$axios.defaults.headers.common.Authorization = `Bearer ${this.accessToken}`
-          await this.getMyUser()
-        } else {
-          await this.clearAuth()
+    async refreshAuth(destination?: string) {
+      const saved = readSession()
+      if (!saved) {
+        if (this.accessToken) this.clearAuth(false)
+        return
+      }
+      if (this.sessionId && saved.sessionId !== this.sessionId) {
+        this.clearAuth(false)
+        return
+      }
+      const restored = !this.accessToken
+      if (saved.accessToken !== this.accessToken) this.useSession(saved)
+      if (Date.now() >= saved.expiresAt) {
+        this.expire(destination)
+        return
+      }
+      try {
+        await this.getMyUser()
+      } catch (error) {
+        if (this.accessToken !== saved.accessToken) return
+        if (isAxiosError(error) && error.response?.status === 401) {
+          this.expire(destination)
+          return
         }
+        // An initial restore must be validated, but a network outage is not logout.
+        if (restored) this.clearAuth(false)
+        throw error
       }
     },
     async getMyUser() {
-      const nuxtApp = useNuxtApp()
-      const localAuth = window.localStorage.getItem('auth')
-
-      this.user = localAuth ? JSON.parse(localAuth).user : this.user
-
-      if (this.user && !this.user._id) {
-        this.user!._id = this.user!.id
-      }
-
-      const user = await nuxtApp.$axios.get<IUser>(`/auth/profile`)
-      this.user = { ...this.user, ...user.data }
+      const token = this.accessToken
+      const { data } = await useNuxtApp().$axios.get<IUser>('/auth/profile', {
+        timeout: 15000,
+      })
+      if (token !== this.accessToken) return
+      this.user = { ...this.user, ...data }
+      if (!this.user._id) this.user._id = this.user.id
       if (!this.user.roles.includes(UserRolEnum.KAIROS_ADMIN))
         this.clearInstitutionContext()
     },
@@ -281,7 +385,7 @@ export const useAuthStore = defineStore('auth', {
         ? (this.institutionContext ?? undefined)
         : this.user?.institute
     },
-    terms() {
+    terms(): ReturnType<typeof institutionTerms> {
       return institutionTerms(
         this.institutionContext ?? this.membershipInstitution,
       )

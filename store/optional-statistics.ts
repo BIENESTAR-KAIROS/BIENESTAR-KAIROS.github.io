@@ -35,7 +35,7 @@ export const useOptionalStatistics = defineStore('optional-statistics', () => {
   let pausedHere = false
   const active = computed(() =>
     eligible.value &&
-    owner.value === auth.accessToken &&
+    owner.value === auth.sessionId &&
     ready.value &&
     enabled.value === true
       ? revision.value
@@ -87,9 +87,7 @@ export const useOptionalStatistics = defineStore('optional-statistics', () => {
     }
   }
   function current(id: number) {
-    return (
-      eligible.value && owner.value === auth.accessToken && generation === id
-    )
+    return eligible.value && owner.value === auth.sessionId && generation === id
   }
   function accept(choice: StatisticsChoice) {
     if (choice.revision !== revision.value) stopDelivery()
@@ -110,9 +108,9 @@ export const useOptionalStatistics = defineStore('optional-statistics', () => {
       reset()
       return
     }
-    if (owner.value !== auth.accessToken) {
+    if (owner.value !== auth.sessionId) {
       reset()
-      owner.value = auth.accessToken
+      owner.value = auth.sessionId
     }
     if (saving.value) return
     if (pendingOff()) {
@@ -137,7 +135,7 @@ export const useOptionalStatistics = defineStore('optional-statistics', () => {
     }
   }
   async function choose(value: boolean) {
-    if (!eligible.value || owner.value !== auth.accessToken || saving.value)
+    if (!eligible.value || owner.value !== auth.sessionId || saving.value)
       return false
     const id = ++generation
     saving.value = true

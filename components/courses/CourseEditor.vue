@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAuthStore } from '~/store/auth'
 import type {
   BlockKind,
   Course,
@@ -21,6 +22,7 @@ import CoursePreview from './CoursePreview.vue'
 import BlockEditor from './BlockEditor.vue'
 const props = defineProps<{ global?: boolean; id: string }>()
 const { $axios } = useNuxtApp()
+const auth = useAuthStore()
 const course = ref<Course | null>(null)
 const content = ref<CourseContent>({
   title: '',
@@ -190,6 +192,7 @@ watch(
   { deep: true },
 )
 async function leaveEditor() {
+  if (!auth.accessToken) return true
   if (media.loading.value) return false
   return (
     (await flush()) ||
@@ -197,6 +200,7 @@ async function leaveEditor() {
   )
 }
 function beforeUnload(event: BeforeUnloadEvent) {
+  if (!auth.accessToken) return
   if (dirty.value || media.loading.value) {
     event.preventDefault()
     event.returnValue = ''

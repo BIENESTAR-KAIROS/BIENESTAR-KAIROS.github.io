@@ -1,12 +1,68 @@
 <script setup lang="ts">
+import { useAuthStore } from '~/store/auth'
+import { examKey } from '~/utils/helpers/session'
 import type { ClassroomExam } from '~/interfaces/courses/course.interface'
 const props = defineProps<{
+  assignment?: string
   exam: ClassroomExam
   completed: boolean
   busy?: boolean
 }>()
 const emit = defineEmits<{ submit: [answers: number[]] }>()
+const auth = useAuthStore()
+const owner = auth.user?._id || auth.user?.id
 const selected = ref<Record<number, number>>({})
+if (props.assignment && owner && !auth.isStudentPreview) {
+  const assignment = props.assignment
+  try {
+    const raw = sessionStorage.getItem(examKey)
+    if (raw) {
+      const draft = JSON.parse(raw)
+      if (
+        draft.owner === owner &&
+        draft.assignment === assignment &&
+        draft.attempt === props.exam.attempts &&
+        !props.completed
+      ) {
+        props.exam.questions.forEach((question, i) => {
+          const choice = draft.choices?.[i]
+          if (
+            Number.isInteger(choice) &&
+            choice >= 0 &&
+            choice < question.options.length
+          )
+            selected.value[i] = choice
+        })
+      }
+    }
+  } catch {
+    /* A draft is optional. */
+  }
+  watch(
+    selected,
+    (choices) => {
+      if (!auth.accessToken || owner !== (auth.user?._id || auth.user?.id))
+        return
+      try {
+        if (!Object.keys(choices).length || props.completed)
+          sessionStorage.removeItem(examKey)
+        else
+          sessionStorage.setItem(
+            examKey,
+            JSON.stringify({
+              owner,
+              assignment,
+              attempt: props.exam.attempts,
+              choices,
+            }),
+          )
+      } catch {
+        /* Keep working in memory if storage is unavailable. */
+      }
+    },
+    { deep: true, flush: 'sync' },
+  )
+}
 watch(
   () => props.exam.attempts,
   () => {

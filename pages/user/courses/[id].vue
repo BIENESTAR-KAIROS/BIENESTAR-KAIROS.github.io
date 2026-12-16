@@ -257,6 +257,7 @@ onMounted(load)
               </p>
               <CourseExam
                 v-if="room.exam"
+                :assignment="String(route.params.id)"
                 :exam="room.exam"
                 :completed="!!room.exam.passed"
                 :busy="busy"
