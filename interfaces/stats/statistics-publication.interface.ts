@@ -8,7 +8,16 @@ export interface PublicationQuery {
   until: string
 }
 
+export interface PublicationHistogram {
+  edges: number[]
+  counts: number[]
+}
+
 export interface PublicationValues {
+  histogram?: PublicationHistogram
+  withinStdDevCount?: number
+  outsideStdDevCounts?: { below: number; above: number }
+  extremeCounts?: { min: number; max: number }
   count: number
   mean: number
   median: number

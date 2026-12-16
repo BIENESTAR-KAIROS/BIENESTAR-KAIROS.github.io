@@ -1,5 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import PublicationMean from './publication-mean.vue'
+import {
+  chartFrequency,
+  spreadFrequencies,
+} from '~/utils/helpers/use-chart-detail'
+import PublicationExtremes from './publication-extremes.vue'
+import PublicationHistogram from './publication-histogram.vue'
 import type { ChartMetric } from '~/utils/helpers/publication-charts'
 import {
   metricChartValues,
@@ -29,10 +36,36 @@ const rows = computed(() =>
   })),
 )
 const scored = computed(() => rows.value.filter((row) => row.chart !== null))
+const hasExtremeCounts = computed(() =>
+  scored.value.some((row) => row.chart?.values.extremeCounts),
+)
+const peakFrequency = computed(() =>
+  Math.max(
+    0,
+    ...scored.value.flatMap(
+      ({ chart }) => chart?.values.histogram?.counts ?? [],
+    ),
+  ),
+)
+const scaleNote = computed(() => {
+  const charts = scored.value.map((row) => row.chart)
+  const notes = []
+  if (charts.some((chart) => chart?.ticks && chart.end === 5))
+    notes.push('Las puntuaciones comparten la escala de 0 a 5.')
+  if (charts.some((chart) => chart?.ticks && chart.end === 100))
+    notes.push('Los porcentajes van de 0 a 100\u00a0%.')
+  if (charts.some((chart) => !chart?.ticks))
+    notes.push(
+      notes.length
+        ? 'Las demás filas usan ejes propios.'
+        : 'Cada fila tiene su propio eje. Compara los valores dentro de cada fila.',
+    )
+  return notes.join(' ')
+})
 const unavailable = computed(() =>
   rows.value.filter((row) => row.chart === null),
 )
-const view = ref<'comparison' | 'spread' | 'coverage'>('comparison')
+const view = ref<'spread' | 'coverage' | 'comparison'>('spread')
 </script>
 
 <template>
@@ -52,13 +85,6 @@ const view = ref<'comparison' | 'spread' | 'coverage'>('comparison')
     <div class="chart-options" role="group" aria-label="Tipo de gráfica">
       <button
         type="button"
-        :aria-pressed="view === 'comparison'"
-        @click="view = 'comparison'"
-      >
-        Media y mediana
-      </button>
-      <button
-        type="button"
         :aria-pressed="view === 'spread'"
         @click="view = 'spread'"
       >
@@ -71,6 +97,13 @@ const view = ref<'comparison' | 'spread' | 'coverage'>('comparison')
       >
         Cobertura
       </button>
+      <button
+        type="button"
+        :aria-pressed="view === 'comparison'"
+        @click="view = 'comparison'"
+      >
+        Media y mediana
+      </button>
     </div>
     <section
       v-show="view === 'comparison'"
@@ -80,11 +113,7 @@ const view = ref<'comparison' | 'spread' | 'coverage'>('comparison')
       <h4>
         Media y mediana{{ questions ? ' por pregunta' : ' por dimensión' }}
       </h4>
-      <p>
-        Cada fila tiene un eje propio, basado en sus resultados. Compara los
-        valores dentro de cada fila; las longitudes entre filas no representan
-        escalas equivalentes.
-      </p>
+      <p v-if="scaleNote">{{ scaleNote }}</p>
       <p class="legend">
         <span><i class="mean-key" /> Media</span
         ><span><i class="median-key" /> Mediana</span>
@@ -134,10 +163,22 @@ const view = ref<'comparison' | 'spread' | 'coverage'>('comparison')
                 :x2="row.chart.median"
                 y1="1"
                 y2="19"
+                class="median-backdrop"
+              />
+              <line
+                :x1="row.chart.median"
+                :x2="row.chart.median"
+                y1="1"
+                y2="19"
                 class="median"
               />
             </svg>
-            <div class="axis-labels">
+            <div v-if="row.chart.ticks" class="axis-labels ticks">
+              <span v-for="tick in row.chart.ticks" :key="tick">{{
+                tick
+              }}</span>
+            </div>
+            <div v-else class="axis-labels">
               <span>{{ number(row.chart.start) }}</span
               ><span>{{ number(row.chart.end) }}</span>
             </div>
@@ -161,65 +202,213 @@ const view = ref<'comparison' | 'spread' | 'coverage'>('comparison')
     >
       <h4>Dispersión de puntuaciones</h4>
       <p>
-        El punto representa la media y la línea abarca ±1 desviación estándar
-        poblacional. Describe dispersión; no es un intervalo de confianza ni
-        garantiza contener una proporción fija de participantes.
+        La línea gruesa abarca una desviación estándar a cada lado de la media.
+        Pasa el cursor sobre el punto de la media o tócalo para ver el rango y
+        el reparto de personas por debajo, dentro y por encima. Si una barra
+        abarca varios grupos, cada color representa su cantidad de personas. Los
+        rombos señalan la puntuación más baja y la más alta observadas.
       </p>
-      <p class="note">
-        Ejes independientes por fila. El intervalo puede superar el mínimo y
-        máximo observados; no representa los límites del cuestionario.
+      <p v-if="hasExtremeCounts">
+        Pasa el cursor sobre un rombo o tócalo para ver cuántas personas
+        obtuvieron esa puntuación exacta, antes del redondeo.
+      </p>
+      <p v-if="peakFrequency">
+        El histograma muestra cuántas personas hay en cada intervalo. Las barras
+        usan la misma escala de frecuencia en todas las filas. Pasa el cursor
+        sobre una barra o tócala para ver el intervalo y su porcentaje.
+      </p>
+      <p v-if="scaleNote" class="note">{{ scaleNote }}</p>
+      <p class="legend spread-legend">
+        <span><i class="mean-key-dot" aria-hidden="true" />Media</span>
+        <span
+          ><i class="spread-key" aria-hidden="true" />±1 desviación
+          estándar</span
+        >
+        <span><i class="extreme-key" aria-hidden="true" />Mínimo y máximo</span>
       </p>
       <div v-for="row in scored" :key="row.metric.id" class="chart-row">
         <template v-if="row.chart">
           <div class="row-heading">
             <strong>{{ row.label }}</strong
-            ><span>{{ row.metric.unit || 'Puntuación' }}</span>
+            ><span
+              >{{ row.metric.unit || 'Puntuación' }} ·
+              {{ number(row.chart.values.count) }} puntuaciones válidas</span
+            >
           </div>
-          <div class="plot" aria-hidden="true">
+          <div v-if="row.chart.values.histogram" class="frequencies">
+            <PublicationHistogram
+              :histogram="row.chart.values.histogram"
+              :segments="row.chart.segments"
+              :label="row.label"
+              :unit="row.metric.unit"
+              :total="row.chart.values.count"
+              :peak="peakFrequency"
+            />
+            <div v-if="!row.chart.ticks" class="axis-labels">
+              <span>{{ number(row.chart.values.histogram.edges[0]) }}</span>
+              <span>{{ number(row.chart.values.histogram.edges[10]) }}</span>
+            </div>
+          </div>
+          <div class="plot spread-plot">
             <svg
+              aria-hidden="true"
               viewBox="0 0 100 20"
               preserveAspectRatio="none"
               focusable="false"
             >
-              <line x1="4" x2="96" y1="10" y2="10" class="axis" />
+              <line x1="4" x2="96" y1="6" y2="6" class="axis" />
               <line
                 :x1="row.chart.low"
                 :x2="row.chart.high"
-                y1="10"
-                y2="10"
+                y1="6"
+                y2="6"
                 class="spread"
               />
               <line
                 :x1="row.chart.low"
                 :x2="row.chart.low"
-                y1="5"
-                y2="15"
+                y1="2"
+                y2="10"
                 class="cap"
               />
               <line
                 :x1="row.chart.high"
                 :x2="row.chart.high"
-                y1="5"
-                y2="15"
+                y1="2"
+                y2="10"
                 class="cap"
               />
+              <line
+                :x1="row.chart.minimum"
+                :x2="row.chart.maximum"
+                y1="15"
+                y2="15"
+                class="observed-range"
+              />
             </svg>
-            <span class="mean-dot" :style="{ left: `${row.chart.mean}%` }" />
-            <div class="axis-labels">
+            <PublicationMean
+              :values="row.chart.values"
+              :anchor="row.chart.mean"
+              :highlight-bars="!!row.chart.segments"
+              :label="row.label"
+              :unit="row.metric.unit"
+            />
+            <PublicationExtremes
+              v-if="row.chart.values.extremeCounts"
+              :values="row.chart.values"
+              :minimum="row.chart.minimum"
+              :maximum="row.chart.maximum"
+              :unit="row.metric.unit"
+              :label="row.label"
+            />
+            <template v-else>
+              <span
+                class="extreme"
+                :style="{ left: `${row.chart.minimum}%` }"
+              />
+              <span
+                v-if="row.chart.maximum !== row.chart.minimum"
+                class="extreme"
+                :style="{ left: `${row.chart.maximum}%` }"
+              />
+            </template>
+            <div
+              v-if="row.chart.ticks"
+              aria-hidden="true"
+              class="axis-labels ticks"
+            >
+              <span v-for="tick in row.chart.ticks" :key="tick">{{
+                tick
+              }}</span>
+            </div>
+            <div v-else aria-hidden="true" class="axis-labels">
               <span>{{ number(row.chart.start) }}</span
               ><span>{{ number(row.chart.end) }}</span>
             </div>
           </div>
-          <p class="row-values">
-            Media {{ number(row.chart.values.mean) }} · Desviación
-            <strong>{{ number(row.chart.values.populationStdDev) }}</strong> ·
-            Intervalo {{ number(row.chart.lower) }} a
+          <p class="row-values spread-values">
+            <span
+              >Media <strong>{{ number(row.chart.values.mean) }}</strong></span
+            >
+            <span
+              >Desviación
+              <strong>{{
+                number(row.chart.values.populationStdDev)
+              }}</strong></span
+            >
+            <span
+              >Mínimo <strong>{{ number(row.chart.values.min) }}</strong></span
+            >
+            <span
+              >Máximo <strong>{{ number(row.chart.values.max) }}</strong></span
+            >
+          </p>
+          <details v-if="row.chart.values.histogram" class="frequencies-detail">
+            <summary :aria-label="'Frecuencias por intervalo de ' + row.label">
+              Frecuencias por intervalo
+            </summary>
+            <table>
+              <caption>
+                {{
+                  row.label
+                }}
+                ·
+                {{
+                  number(row.chart.values.count)
+                }}
+                puntuaciones válidas. Cada intervalo incluye el inicio y excluye
+                el final, salvo el último que incluye ambos.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Intervalo</th>
+                  <th scope="col">Personas</th>
+                  <th scope="col">Porcentaje</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="(count, i) in row.chart.values.histogram.counts"
+                  :key="i"
+                >
+                  <th scope="row">
+                    {{ number(row.chart.values.histogram.edges[i]) }} a
+                    {{ number(row.chart.values.histogram.edges[i + 1]) }}
+                    <span
+                      v-for="part in row.chart.segments?.[i]"
+                      :key="part.zone"
+                      class="interval-part"
+                    >
+                      {{ part.label
+                      }}<template v-if="part.count !== count">
+                        · {{ number(part.count) }}</template
+                      >
+                    </span>
+                  </th>
+                  <td>{{ number(count) }}</td>
+                  <td>{{ percent(count / row.chart.values.count) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </details>
+          <p v-else-if="!questions" class="row-values note">
+            Frecuencias no disponibles en este informe.
+          </p>
+          <p v-if="row.chart.intervalClipped" class="row-values note">
+            El intervalo de {{ number(row.chart.lower) }} a
             {{ number(row.chart.upper) }}
+            se extiende fuera de la escala visible.
           </p>
         </template>
       </div>
       <p v-if="!scored.length" class="empty">
         No hay puntuaciones publicadas para dibujar esta gráfica.
+      </p>
+      <p v-else class="note">
+        Se usa la desviación estándar poblacional. La línea gruesa puede superar
+        los extremos observados y no es un intervalo de confianza. El detalle de
+        los rombos solo está disponible si el informe incluye los conteos
+        exactos.
       </p>
     </section>
 
@@ -324,6 +513,8 @@ const view = ref<'comparison' | 'spread' | 'coverage'>('comparison')
               <th scope="col">Mediana</th>
               <th scope="col">Desviación estándar</th>
               <th scope="col">Media ±1 desviación</th>
+              <th scope="col">Mínimo</th>
+              <th scope="col">Máximo</th>
               <th scope="col">Cobertura de puntuación</th>
               <th scope="col">Omisiones obligatorias</th>
             </tr>
@@ -352,6 +543,57 @@ const view = ref<'comparison' | 'spread' | 'coverage'>('comparison')
                     ? `${number(row.chart.lower)} a ${number(row.chart.upper)}`
                     : '—'
                 }}
+                <template v-if="row.chart?.values.outsideStdDevCounts">
+                  <span
+                    v-for="group in spreadFrequencies(row.chart.values)"
+                    :key="group.label"
+                    class="table-status"
+                  >
+                    {{ group.label }} {{ group.frequency }}
+                  </span>
+                </template>
+                <span
+                  v-else-if="
+                    row.chart &&
+                    row.chart.values.withinStdDevCount !== undefined
+                  "
+                  class="table-status"
+                >
+                  {{
+                    chartFrequency(
+                      row.chart.values.withinStdDevCount,
+                      row.chart.values.count,
+                    )
+                  }}
+                </span>
+              </td>
+              <td>
+                {{ row.chart ? number(row.chart.values.min) : '—' }}
+                <span
+                  v-if="row.chart?.values.extremeCounts"
+                  class="table-status"
+                >
+                  {{ number(row.chart.values.extremeCounts.min) }}
+                  {{
+                    row.chart.values.extremeCounts.min === 1
+                      ? 'persona'
+                      : 'personas'
+                  }}
+                </span>
+              </td>
+              <td>
+                {{ row.chart ? number(row.chart.values.max) : '—' }}
+                <span
+                  v-if="row.chart?.values.extremeCounts"
+                  class="table-status"
+                >
+                  {{ number(row.chart.values.extremeCounts.max) }}
+                  {{
+                    row.chart.values.extremeCounts.max === 1
+                      ? 'persona'
+                      : 'personas'
+                  }}
+                </span>
               </td>
               <td>{{ row.coverage ? percent(row.coverage.score) : '—' }}</td>
               <td>{{ row.coverage ? percent(row.coverage.required) : '—' }}</td>
@@ -430,6 +672,19 @@ p {
   color: #4b5f68;
 }
 .chart-row {
+  --spread-below: repeating-linear-gradient(
+      135deg,
+      transparent 0 4px,
+      rgb(255 255 255 / 32%) 4px 6px
+    )
+    #b16413;
+  --spread-within: #7653a0;
+  --spread-above: radial-gradient(
+      circle,
+      rgb(255 255 255 / 55%) 1px,
+      transparent 1.3px
+    )
+    0 0 / 6px 6px #007e83;
   margin-top: 20px;
   padding-top: 20px;
   border-top: 1px solid var(--chart-tint);
@@ -473,6 +728,8 @@ p {
   margin-top: 12px;
 }
 svg {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 40px;
@@ -496,6 +753,10 @@ svg line {
   stroke: var(--chart-accent);
   stroke-width: 3;
 }
+.median-backdrop {
+  stroke: white;
+  stroke-width: 5;
+}
 .median {
   stroke: #8a5a15;
   stroke-width: 3;
@@ -509,21 +770,90 @@ svg line {
   stroke: var(--chart-accent);
   stroke-width: 2;
 }
-.mean-dot {
+.chart-row:has(.highlight-bars) {
+  --spread-segment-display: block;
+}
+.interval-part {
+  display: block;
+  font-weight: 400;
+}
+.frequencies {
+  margin-top: 12px;
+  container-type: inline-size;
+}
+.frequencies-detail {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.frequencies-detail th,
+.frequencies-detail td {
+  padding: 8px 4px;
+}
+.frequencies-detail tr > :not(:first-child) {
+  text-align: right;
+}
+.spread-legend {
+  gap: 8px 20px;
+}
+.spread-key {
+  width: 24px;
+  border-top: 4px solid var(--chart-accent);
+}
+.observed-range {
+  stroke: #8a5a15;
+  stroke-width: 1.5;
+}
+.extreme {
   position: absolute;
-  top: 20px;
+  z-index: 2;
+  top: 12px;
+  transform: translate(-50%, -50%);
+}
+.mean-key-dot {
   width: 12px;
   height: 12px;
   border-radius: 50%;
   background: var(--chart-ink);
   border: 2px solid white;
-  transform: translate(-50%, -50%);
+}
+.extreme,
+.extreme-key {
+  width: 10px;
+  height: 10px;
+  background: white;
+  border: 2px solid #8a5a15;
+  transform: rotate(45deg);
+}
+.extreme {
+  top: 30px;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.spread-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-variant-numeric: tabular-nums;
 }
 .axis-labels {
   display: flex;
   justify-content: space-between;
   font-size: 12px;
   padding: 0 4%;
+}
+.ticks span {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ticks span::before {
+  content: '';
+  position: absolute;
+  bottom: calc(100% + 6px);
+  height: 28px;
+  border-left: 1px solid #b1bec4;
 }
 .row-values {
   font-size: 13px;
@@ -603,7 +933,22 @@ thead {
   font-weight: 400;
   margin-top: 8px;
 }
+@media (min-width: 701px) {
+  .chart-panel:has(.ticks) .chart-row {
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+  .chart-panel:has(.ticks) .plot,
+  .chart-panel:has(.ticks) .row-values {
+    margin-top: 6px;
+  }
+}
 @media (max-width: 700px) {
+  .spread-values {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 8px;
+  }
   .chart-panel {
     padding: 20px 16px;
   }

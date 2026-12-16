@@ -90,7 +90,7 @@ conservan la etiqueta sintética y el fallback de nombres para revisiones anteri
   render de resultados, allowlist, interceptor real Axios con transporte en memoria,
   autorización del frontend, reintentos exactos y respuestas tardías al cambiar contexto/sesión.
 - `node scripts/check-statistics-publication.mjs`: regresión de informes reales.
-- `node scripts/check-publication-charts.mjs`: escalas independientes, cero,
+- `node scripts/check-publication-charts.mjs`: escalas compartidas y propias, cero,
   valores negativos, supresión y denominadores de cobertura, sin servicios.
 - Los scripts usan únicamente fixtures sintéticas y Vue/TypeScript ya instalados;
   no leen `.env`, no hacen HTTP, no escriben Atlas y no agregan un runner ni dependencias.

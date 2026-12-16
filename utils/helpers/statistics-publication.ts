@@ -48,6 +48,126 @@ export function publicationMetricLabel(
   )
 }
 
+function validateFrequencies(v: Record<string, unknown>, minimum: number) {
+  const total = Number(v.count)
+  const same = v.min === v.max
+  const extremes =
+    v.extremeCounts === undefined ? null : object(v.extremeCounts)
+  const safe = (n: number) => n === 0 || n >= minimum
+  if (extremes) {
+    ensure(
+      integer(extremes.min, minimum, total) &&
+        integer(extremes.max, minimum, total),
+    )
+    ensure(
+      same
+        ? extremes.min === total && extremes.max === total
+        : safe(total - Number(extremes.min) - Number(extremes.max)),
+    )
+  }
+  const lower = Number(v.mean) - Number(v.populationStdDev)
+  const upper = Number(v.mean) + Number(v.populationStdDev)
+  const inRange = (x: number) => x >= lower && x <= upper
+  const spread = v.withinStdDevCount
+  const sides =
+    v.outsideStdDevCounts === undefined ? null : object(v.outsideStdDevCounts)
+  let below = 0
+  let above = 0
+  if (sides) {
+    ensure(
+      spread !== undefined &&
+        integer(sides.below, 0, total) &&
+        integer(sides.above, 0, total),
+    )
+    below = Number(sides.below)
+    above = Number(sides.above)
+    ensure(
+      safe(below) &&
+        safe(above) &&
+        below + Number(spread) + above === total &&
+        below > 0 === Number(v.min) < lower &&
+        above > 0 === Number(v.max) > upper,
+    )
+  }
+  let inside = 0
+  let outside = 0
+  function deduct(x: number, n: number) {
+    if (inRange(x)) inside -= n
+    else {
+      outside -= n
+      if (x < lower) below -= n
+      else above -= n
+    }
+  }
+  function safeResiduals() {
+    return (
+      safe(inside) && safe(outside) && (!sides || (safe(below) && safe(above)))
+    )
+  }
+  if (spread !== undefined) {
+    ensure(integer(spread, minimum, total))
+    inside = Number(spread)
+    outside = total - inside
+    if (same || (inRange(Number(v.min)) && inRange(Number(v.max))))
+      ensure(outside === 0)
+    // Account for known groups once, before testing the remaining partial bins.
+    if (extremes) {
+      for (const key of same ? ['min'] : ['min', 'max']) {
+        deduct(Number(v[key]), Number(extremes[key]))
+      }
+    }
+    ensure(safeResiduals())
+  }
+  if (v.histogram === undefined) return
+  const { edges, counts } = object(v.histogram)
+  ensure(Array.isArray(edges) && edges.length === 11 && edges.every(finite))
+  ensure(Array.isArray(counts) && counts.length === 10)
+  const start = edges[0]
+  const end = edges[10]
+  ensure(start < end && start <= Number(v.min) && end >= Number(v.max))
+  let sum = 0
+  let leftPartial = 0
+  let rightPartial = 0
+  for (const [i, count] of counts.entries()) {
+    ensure(
+      edges[i] < edges[i + 1] && edges[i] === (start * (10 - i) + end * i) / 10,
+    )
+    ensure(
+      integer(count, 0, total) &&
+        (count === 0 || count >= minimum) &&
+        (count === total || total - count >= minimum),
+    )
+    const includes = (x: number) =>
+      edges[i] <= x && (x < edges[i + 1] || (i === 9 && x === end))
+    if (includes(Number(v.min)) || includes(Number(v.max))) ensure(count > 0)
+    if (count > 0)
+      ensure(
+        edges[i] <= Number(v.max) && (edges[i + 1] > Number(v.min) || i === 9),
+      )
+    let remaining = count
+    if (extremes) {
+      const atMin = includes(Number(v.min)) ? Number(extremes.min) : 0
+      const atMax = !same && includes(Number(v.max)) ? Number(extremes.max) : 0
+      remaining -= atMin + atMax
+      ensure(safe(remaining))
+    }
+    if (spread !== undefined && remaining > 0) {
+      const left = Math.max(edges[i], Number(v.min))
+      const right = Math.min(edges[i + 1], Number(v.max))
+      const fullyBelow = right < lower || (i < 9 && edges[i + 1] === lower)
+      if (fullyBelow || left > upper || (inRange(left) && inRange(right))) {
+        deduct(left, remaining)
+      } else {
+        if (left < lower) leftPartial = remaining
+        if (right > upper) rightPartial = remaining
+      }
+    }
+    sum += count
+  }
+  ensure(sum === total && safeResiduals())
+  if (sides) ensure(safe(leftPartial - below) && safe(rightPartial - above))
+}
+
 export function validatePublicationMetric(
   value: unknown,
   question: boolean,
@@ -118,6 +238,18 @@ export function validatePublicationMetric(
       (v.populationStdDev as number) >= 0 &&
         (v.min as number) <= (v.max as number),
     )
+    if (
+      v.histogram !== undefined ||
+      v.extremeCounts !== undefined ||
+      v.withinStdDevCount !== undefined ||
+      v.outsideStdDevCounts !== undefined
+    ) {
+      ensure(
+        (!question || v.histogram === undefined) &&
+          object(m.coverage).valid === v.count,
+      )
+      validateFrequencies(v, minimum)
+    }
     ensure(
       Array.isArray(v.modes) && v.modes.length <= 2000 && v.modes.every(finite),
     )

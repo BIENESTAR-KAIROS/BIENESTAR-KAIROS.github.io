@@ -348,6 +348,78 @@ supresión visibles. No depender de hover o color, no dibujar protegidos como ce
 presentar dispersión como incertidumbre o diagnóstico. Esta extensión es un patrón
 implementado posterior a la auditoría inicial; el PDF está pendiente de incorporarla.
 
+**Actualización del 15 de diciembre de 2026 · Escala compartida en informes demo y publicados.**
+Por indicación del usuario, los promedios de dimensiones y del resultado general
+en puntos que caben entre 0 y 5 comparten ese eje, con marcas en cada entero,
+tanto en media y mediana como en dispersión. Los porcentajes usan 0–100 %.
+Estas escalas visuales conservan los valores originales. Las preguntas, sumas,
+otras unidades y puntuaciones fuera de esos rangos conservan ejes propios.
+Cuando un intervalo rebasa el eje, se indica y se muestran sus dos extremos
+completos en texto y en la tabla. El PDF aún no incorpora este cambio.
+
+**Actualización del 15 de diciembre de 2026 · Dispersión y extremos observados.**
+Los informes demo y publicados abren en Dispersión. El selector continúa con
+Cobertura y termina con Media y mediana. La media se marca con un punto y la
+desviación estándar poblacional con una línea gruesa. En la misma escala, una
+línea fina con rombos une el mínimo y el máximo publicados. Cuando coinciden
+se dibuja un solo rombo. Se muestran los valores en texto y en la tabla.
+Los extremos no indican frecuencias ni clasifican a nadie como caso atípico.
+El PDF sigue pendiente de actualización.
+
+**15 de diciembre de 2026 · Histogramas en Dispersión.**
+En informes institucionales y demo, cada dimensión y resultado general con
+frecuencias publicadas presenta diez barras sobre la dispersión. Los conteos
+son visibles sin interacción. Las barras comparten escala vertical dentro del
+panel y conservan la paleta del contexto. Un conteo positivo conserva al menos
+un píxel. Los intervalos de puntos y porcentaje coinciden con su eje compartido.
+Hay una tabla desplegable por métrica con intervalos, personas y porcentajes,
+accesible con teclado. Si faltan frecuencias, se indica su ausencia sin dibujar
+barras de cero. El PDF sigue pendiente de actualización.
+
+**16 de diciembre de 2026 · Consulta de intervalos del histograma.**
+En Dispersión, el detalle de la columna activa muestra el intervalo, la
+cantidad de personas y el porcentaje de puntuaciones válidas de la fila.
+Toda la columna admite cursor, toque y foco, incluso con frecuencia cero.
+El teclado recorre las barras con flechas, Inicio y Fin. Escape o un toque
+fuera cierran el detalle. Se mantienen los conteos visibles y la tabla.
+El PDF sigue pendiente de actualización.
+
+**16 de diciembre de 2026 · Detalle de los extremos en Dispersión.**
+Cuando el informe incluye los conteos exactos, cada rombo admite cursor,
+toque y foco visible. El detalle muestra el extremo, la puntuación, las
+personas y su porcentaje sobre las puntuaciones válidas. Las flechas cambian
+de extremo. Escape o un toque fuera cierran el detalle. Si los extremos
+coinciden se usa una sola marca. La tabla conserva los conteos. Si faltan,
+los rombos siguen siendo informativos, sin interacción ni estimaciones.
+El PDF sigue pendiente de actualización.
+
+**16 de diciembre de 2026 · Punto de la media en Dispersión.**
+En los informes institucionales y demo el punto admite cursor, toque y foco
+visible. Muestra la media, la desviación estándar poblacional, el intervalo
+completo y, cuando se publica, la cantidad y el porcentaje de personas dentro
+del intervalo. El detalle se cierra con Escape o al tocar fuera. El punto y
+los rombos siguen siendo accesibles por separado cuando se alinean.
+La tabla de las gráficas incluye el conteo y el porcentaje disponibles.
+El PDF sigue pendiente de actualización.
+
+**16 de diciembre de 2026 · Desglose en el punto de la media.**
+Cuando el informe publica los dos conteos exteriores, el detalle y la tabla
+presentan los tres grupos en orden de puntuación. Cada grupo muestra personas
+y porcentaje sobre el total válido. En pantallas amplias se comparan de
+izquierda a derecha. En móvil se leen en filas, de arriba abajo. Los límites
+pertenecen al grupo central. Si el desglose falta, se conserva el detalle
+anterior sin estimaciones. El PDF sigue pendiente de actualización.
+
+**16 de diciembre de 2026 · Histograma al consultar la media.**
+En Dispersión, al activar el punto con cursor, toque o teclado se resalta
+solo el histograma de esa fila. Por debajo se usa ámbar con rayas, dentro
+violeta liso y por encima turquesa con puntos. Las mismas muestras acompañan
+las etiquetas del detalle. Los colores indican posición, sin juicio clínico.
+Cada barra conserva su total y apila los grupos en proporción a sus conteos.
+La tabla y los nombres accesibles comunican el desglose en texto. Al cerrar
+el detalle o si el informe carece del desglose, se mantiene la paleta del
+contexto. El PDF sigue pendiente de actualización.
+
 ## 16. Diseñar también lo que falta
 
 Los estados son parte del componente, no pantallas improvisadas al final.
