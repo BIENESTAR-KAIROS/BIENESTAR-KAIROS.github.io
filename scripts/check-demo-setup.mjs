@@ -402,9 +402,14 @@ try {
   plugin = plugin
     .replace("import { useAuthStore } from '~/store/auth'", '')
     .replaceAll('useAuthStore()', 'globalThis.__demoQAAuth')
-    .replaceAll('import.meta.dev', 'true')
-    .replaceAll('process.env.PROD', 'false')
-  plugin = `const window = { location: { origin: 'http://localhost:3001' } };\nconst defineNuxtPlugin = (fn) => fn;\n${plugin}`
+    .replaceAll('import.meta.dev', 'isDev')
+    .replaceAll('process.env.PROD', '!isDev')
+  plugin = `
+    const window = { location: { origin: isDev ? 'http://localhost:3001' : 'https://app.example.test' } }
+    const useRouter = () => globalThis.__demoQARouter
+    const defineNuxtPlugin = (fn) => fn
+    ${plugin}
+  `
   plugin = ts.transpileModule(plugin, {
     compilerOptions: {
       target: ts.ScriptTarget.ES2022,
@@ -419,19 +424,29 @@ try {
       .replaceAll(`'${specifier}'`, `'${url}'`)
       .replaceAll(`"${specifier}"`, `'${url}'`)
   }
-  await writeFile(join(work, 'demo-plugin.mjs'), plugin)
+  await writeFile(
+    join(work, 'demo-plugin.mjs'),
+    'const isDev = true\n' + plugin,
+  )
+  await writeFile(
+    join(work, 'demo-plugin-prod.mjs'),
+    'const isDev = false\n' + plugin,
+  )
   globalThis.__demoQAAuth = auth
   const app = {
     $router: { currentRoute: { value: { path: '/admin/demos' } } },
     $config: {
       public: {
         gowtherLocalBase: 'http://127.0.0.1:8081',
+        gowtherBase: 'https://stats.example.test',
+        apiBase: 'https://api.example.test',
         apiLocalStatsBase: 'http://127.0.0.1:9999',
         apiLocalBase: 'http://127.0.0.1:3000',
         apiVersion: '/api/v1',
       },
     },
   }
+  globalThis.__demoQARouter = app.$router
   const client = (
     await import(pathToFileURL(join(work, 'demo-plugin.mjs')))
   ).default(app).provide.statsApi
@@ -450,6 +465,21 @@ try {
   assert.equal(sent.headers.get('Authorization'), `Bearer ${auth.accessToken}`)
   assert.equal(sent.headers.get('X-Kairos-Institution'), institution)
   assert.equal(sent.headers.get('X-Gowther-Service-Token'), undefined)
+  const production = (
+    await import(pathToFileURL(join(work, 'demo-plugin-prod.mjs')))
+  ).default(app).provide.statsApi
+  production.defaults.adapter = client.defaults.adapter
+  const requestDemo = () =>
+    production.get(`/v1/demos/questionnaires/${q}`, {
+      headers: { 'X-Kairos-Institution': institution },
+    })
+  await requestDemo()
+  assert.equal(sent.baseURL, app.$config.public.gowtherBase)
+  assert.equal(sent.headers.get('Authorization'), `Bearer ${auth.accessToken}`)
+  for (const base of ['', app.$config.public.gowtherLocalBase]) {
+    app.$config.public.gowtherBase = base
+    await assert.rejects(requestDemo, /no está configurado/)
+  }
   await assert.rejects(() => client.get(`/v1/demos/questionnaires/${q}`))
   auth.user.roles = ['INSTITUTION_ADMIN']
   await assert.rejects(() =>
@@ -630,10 +660,11 @@ try {
     'Session change clears institutional report',
   )
   readScope.stop()
-  delete globalThis.__demoQAAuth
   process.stdout.write(
     'PASS: demo contracts, protected values, cohort separation, render, exact retries, context/session races, and authenticated transport isolation.\n',
   )
 } finally {
+  delete globalThis.__demoQAAuth
+  delete globalThis.__demoQARouter
   await close()
 }

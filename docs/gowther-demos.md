@@ -3,8 +3,23 @@
 Implementación local del 4 de noviembre de 2026. Ruta `/admin/demos`, exclusiva de
 KAIROS_ADMIN. Sigue el contrato de Gowther ADR 0020 y el worker continuo de ADR 0021.
 El proceso se inicia por separado con `make run-worker` en Gowther; no arranca desde
-HTTP y reconcilia las asignaciones según ADR 0022. Escanor conserva el generador heredado
-solo en producción hasta su migración.
+HTTP y reconcilia las asignaciones según ADR 0022.
+
+## Activación de v5 y del perfil bimodal
+
+Preparación del 16 de diciembre de 2026. La integración de `main` activa el
+despliegue del frontend. Antes de fusionar, comprobar que la API y el worker
+de Gowther ya ejecutan la misma versión compatible con `answers-v5` y
+`secondCenter`. En App Platform, verificar que el build recibe
+`API_GOWTHER_BASE_URL=https://escanor.bienestarkairos.com` sin añadir `/v1`.
+El cliente rechaza un origen vacío o local en producción.
+
+Después del despliegue, actualizar la PWA y comprobar la sesión, una demo
+anterior sin frecuencias y el acceso institucional de solo lectura. El perfil
+bimodal se elige explícitamente. Las demos existentes conservan su versión
+hasta una nueva generación. Las publicaciones reales permanecen inmutables.
+Una compilación anterior del formulario puede rechazar configuraciones bimodales
+ya guardadas. Coordinar la reversión con la guía de producción de Gowther.
 
 ## Recorrido
 
