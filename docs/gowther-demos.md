@@ -19,10 +19,18 @@ solo en producción hasta su migración.
    historiales heredados en resultados de Gowther.
 3. Elegir un cuestionario activo, publicado y schema v2 del catálogo de la institución.
    Consultar la asignación/revisión/huella, configuraciones retenidas y trabajo actual.
-4. Elegir distribución uniforme, normal o sesgo alto/bajo. La normal usa centro 0..1
-   y dispersión 0.01..0.50 antes de truncar; sesgos usan intensidad 1..8. Cambiar de
+4. Elegir distribución uniforme, normal, bimodal o sesgo alto/bajo. La normal usa centro 0..1
+   y dispersión 0.01..0.50 antes de truncar. Los sesgos usan intensidad 1..8. Cambiar de
    distribución restablece parámetros compatibles. Los controles orientan respuestas,
    no garantizan media o desviación exactas. Ajustes de dimensión son optativos.
+   **Bimodal** requiere al menos dos participantes. Divide el conjunto en dos mitades
+   (la primera recibe el excedente si el total es impar). Cada persona conserva su
+   grupo en todas las dimensiones bimodales. Se envían `center` y `secondCenter`
+   en orden creciente entre 0 y 1 y una dispersión común de 0.01 a 0.50.
+   Los centros iniciales 0.125 y 0.875 equivalen a 1.5 y 4.5 en una pregunta
+   de 1 a 5 antes del redondeo y la truncación. Las sumas y las condiciones de
+   ASSIST y NOM-035 usan sus propias escalas. El informe puede tener un solo pico.
+   Al recuperar una demo, los ajustes de dimensión prevalecen sobre la base.
 5. Guardar y solicitar generación. Se crea una semilla Web Crypto de 32 bytes y se
    envía latestVersion+1 con la revisión de asignación y de definición observadas.
    El backend vuelve a comprobar todo y guarda configuración+job atómicamente.
@@ -95,7 +103,7 @@ conservan la etiqueta sintética y el fallback de nombres para revisiones anteri
 - Los scripts usan únicamente fixtures sintéticas y Vue/TypeScript ya instalados;
   no leen `.env`, no hacen HTTP, no escriben Atlas y no agregan un runner ni dependencias.
 - Revisión visual autenticada: 360, 768 y 1440 px; menú, foco, selección, controles
-  uniforme/normal/alto/bajo, dimensiones, carga/error/vacío, espera/cancelación y resultados.
+  uniforme/normal/bimodal/alto/bajo, dimensiones, carga/error/vacío, espera/cancelación y resultados.
   Revisar esa parte por separado de las comprobaciones automáticas.
 
 Referencias de diseño: brandbook, variante administrativa (sección 5), tipografía,

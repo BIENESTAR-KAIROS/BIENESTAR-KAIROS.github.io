@@ -16,6 +16,7 @@ const {
   labels,
   defaultProfile,
   dimensionProfiles,
+  tooFewForMixture,
   loadingInstitutions,
   loadingCatalog,
   loading,
@@ -274,7 +275,15 @@ async function confirmCancel() {
                 ajuste específico. Las opciones, las ponderaciones y las
                 preguntas condicionadas pueden cambiar la distribución final.
               </p>
-              <DemoProfileFields id="demo-default" v-model="defaultProfile" />
+              <DemoProfileFields
+                id="demo-default"
+                v-model="defaultProfile"
+                :participants="inspection.assignment.count"
+              />
+              <p v-if="Object.keys(dimensionProfiles).length" class="demo-help">
+                Los ajustes por dimensión tienen prioridad sobre la distribución
+                base. Desactívalos para usar la base en todas las preguntas.
+              </p>
               <details
                 v-if="inspection.dimensionIds.length"
                 class="demo-dimension-controls"
@@ -308,6 +317,7 @@ async function confirmCancel() {
                   <DemoProfileFields
                     v-if="dimensionProfiles[id]"
                     :id="`demo-${id}`"
+                    :participants="inspection.assignment.count"
                     :model-value="dimensionProfiles[id]!"
                     @update:model-value="dimensionProfiles[id] = $event"
                   />
@@ -319,6 +329,9 @@ async function confirmCancel() {
                 cuestionario.
               </p>
             </fieldset>
+            <p v-if="tooFewForMixture" class="user-error" role="alert">
+              La distribución bimodal requiere al menos dos participantes.
+            </p>
             <p v-if="overlapping" class="user-error" role="alert">
               Hay dimensiones seleccionadas que comparten preguntas. Desactiva
               uno de esos ajustes antes de continuar.

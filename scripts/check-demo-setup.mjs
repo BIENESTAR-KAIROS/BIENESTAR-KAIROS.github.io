@@ -52,9 +52,38 @@ try {
     },
   }
   assert.equal(helpers.parseDemoInspection(inspect, q), inspect)
-  for (const d of ['uniform', 'normal', 'low', 'high'])
+  for (const d of ['uniform', 'normal', 'low', 'high', 'bimodal'])
     assert.ok(helpers.validDemoProfile(helpers.defaultDemoProfile(d)))
+  const mixture = helpers.defaultDemoProfile('bimodal')
+  const mixtureState = structuredClone(inspect)
+  mixtureState.state.configurations[0].controls.default = mixture
+  assert.equal(helpers.parseDemoInspection(mixtureState, q), mixtureState)
+  const Fields = (
+    await import(await compile('components/admin/demos/DemoProfileFields.vue'))
+  ).default
+  const fieldsHtml = await renderToString(
+    createSSRApp({
+      render: () =>
+        h(Fields, { id: 'test', participants: 501, modelValue: mixture }),
+    }),
+  )
+  for (const text of [
+    'Primer centro',
+    'Segundo centro',
+    '251 en el primer grupo y 250 en el segundo',
+    'test-second-center',
+    '0.875',
+  ])
+    assert.ok(fieldsHtml.includes(text), text)
   for (const p of [
+    { ...mixture, secondCenter: undefined },
+    { ...mixture, secondCenter: mixture.center },
+    { ...mixture, secondCenter: 0.1 },
+    { ...mixture, secondCenter: 1.1 },
+    { ...mixture, secondCenter: NaN },
+    { ...mixture, strength: 1 },
+    { ...mixture, spread: 0 },
+    { ...mixture, distribution: 'normal' },
     { ...config.controls.default, strength: 2 },
     { ...helpers.defaultDemoProfile('normal'), center: 1.1 },
     { ...helpers.defaultDemoProfile('low'), strength: 9 },
@@ -306,7 +335,22 @@ try {
   state.questionnaireId.value = q
   await settle()
   assert.ok(state.canSubmit.value)
+  state.defaultProfile.value = { ...mixture, secondCenter: 0 }
+  assert.equal(state.canSubmit.value, false)
+  state.defaultProfile.value = { ...mixture }
+  state.inspection.value = {
+    ...inspect,
+    assignment: { ...inspect.assignment, count: 1 },
+  }
+  assert.equal(state.canSubmit.value, false)
+  state.inspection.value = structuredClone(inspect)
+  state.toggleDimension(dimension, true)
+  assert.ok(state.canSubmit.value)
   await state.submit()
+  assert.deepEqual(posts[0].body.controls.default, mixture)
+  assert.deepEqual(posts[0].body.controls.dimensions, [
+    { dimensionId: dimension, profile: mixture },
+  ])
   assert.ok(
     state.pending.value && state.locked.value,
     'Uncertain outcome locks context',
@@ -360,7 +404,7 @@ try {
     .replaceAll('useAuthStore()', 'globalThis.__demoQAAuth')
     .replaceAll('import.meta.dev', 'true')
     .replaceAll('process.env.PROD', 'false')
-  plugin = `const defineNuxtPlugin = (fn) => fn;\n${plugin}`
+  plugin = `const window = { location: { origin: 'http://localhost:3001' } };\nconst defineNuxtPlugin = (fn) => fn;\n${plugin}`
   plugin = ts.transpileModule(plugin, {
     compilerOptions: {
       target: ts.ScriptTarget.ES2022,

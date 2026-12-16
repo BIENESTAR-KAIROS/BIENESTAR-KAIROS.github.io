@@ -35,6 +35,14 @@ function object(v: unknown): Record<string, unknown> {
 export function defaultDemoProfile(
   distribution: DemoDistribution = 'uniform',
 ): DemoProfile {
+  if (distribution === 'bimodal')
+    return {
+      distribution,
+      center: 0.125,
+      secondCenter: 0.875,
+      spread: 0.1,
+      strength: 0,
+    }
   return {
     distribution,
     center: distribution === 'normal' ? 0.5 : 0,
@@ -51,9 +59,16 @@ export function validDemoProfile(v: unknown): v is DemoProfile {
     )
   )
     return false
+  if (p.distribution === 'bimodal') {
+    if (
+      typeof p.secondCenter !== 'number' ||
+      !(p.center < p.secondCenter && p.secondCenter <= 1)
+    )
+      return false
+  } else if ('secondCenter' in p) return false
   if (p.distribution === 'uniform')
     return p.center === 0 && p.spread === 0 && p.strength === 0
-  if (p.distribution === 'normal')
+  if (p.distribution === 'normal' || p.distribution === 'bimodal')
     return (
       p.center >= 0 &&
       p.center <= 1 &&

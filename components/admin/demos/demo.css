@@ -66,6 +66,15 @@
   gap: 16px;
   margin-top: 16px;
 }
+.demo-profile-fields .user-error {
+  grid-column: 1 / -1;
+}
+@media (min-width: 1101px) {
+  .demo-profile-fields.demo-bimodal {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: end;
+  }
+}
 .demo-setup .demo-help {
   grid-column: 1 / -1;
   color: #4b5f68;

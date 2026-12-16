@@ -8,9 +8,17 @@ import { demoDistributions } from '~/utils/translations/demo'
 const props = defineProps<{
   modelValue: DemoProfile
   id: string
+  participants: number
   disabled?: boolean
 }>()
 const valid = computed(() => validDemoProfile(props.modelValue))
+const bimodal = computed(() => props.modelValue.distribution === 'bimodal')
+const invalidOrder = computed(() => {
+  const { center, secondCenter } = props.modelValue
+  return bimodal.value && secondCenter !== undefined && center >= secondCenter
+})
+const inRange = (value: number | undefined, min: number, max: number) =>
+  value !== undefined && value >= min && value <= max
 const emit = defineEmits<{ 'update:modelValue': [value: DemoProfile] }>()
 function distribution(event: Event) {
   emit(
@@ -20,13 +28,16 @@ function distribution(event: Event) {
     ),
   )
 }
-function number(key: 'center' | 'spread' | 'strength', event: Event) {
+function number(
+  key: 'center' | 'secondCenter' | 'spread' | 'strength',
+  event: Event,
+) {
   const input = event.target as HTMLInputElement
   emit('update:modelValue', { ...props.modelValue, [key]: input.valueAsNumber })
 }
 </script>
 <template>
-  <div class="demo-profile-fields">
+  <div class="demo-profile-fields" :class="{ 'demo-bimodal': bimodal }">
     <label :for="`${id}-distribution`"
       >Distribución
       <select
@@ -40,21 +51,39 @@ function number(key: 'center' | 'spread' | 'strength', event: Event) {
         </option>
       </select>
     </label>
-    <template v-if="modelValue.distribution === 'normal'">
+    <template v-if="modelValue.distribution === 'normal' || bimodal">
       <label :for="`${id}-center`"
-        >Centro del rango (0 a 1)
+        >{{ bimodal ? 'Primer centro (0 a 1)' : 'Centro del rango (0 a 1)' }}
         <input
           :id="`${id}-center`"
           :value="modelValue.center"
           type="number"
           min="0"
           max="1"
-          step="0.01"
+          :step="bimodal ? 'any' : '0.01'"
           required
           :disabled="disabled"
           :aria-describedby="`${id}-help`"
-          :aria-invalid="!valid"
+          :aria-invalid="!inRange(modelValue.center, 0, 1) || invalidOrder"
           @input="number('center', $event)"
+        />
+      </label>
+      <label v-if="bimodal" :for="`${id}-second-center`"
+        >Segundo centro (0 a 1)
+        <input
+          :id="`${id}-second-center`"
+          :value="modelValue.secondCenter"
+          type="number"
+          min="0"
+          max="1"
+          step="any"
+          required
+          :disabled="disabled"
+          :aria-describedby="`${id}-help`"
+          :aria-invalid="
+            !inRange(modelValue.secondCenter, 0, 1) || invalidOrder
+          "
+          @input="number('secondCenter', $event)"
         />
       </label>
       <label :for="`${id}-spread`"
@@ -65,11 +94,11 @@ function number(key: 'center' | 'spread' | 'strength', event: Event) {
           type="number"
           min="0.01"
           max="0.5"
-          step="0.01"
+          :step="bimodal ? 'any' : '0.01'"
           required
           :disabled="disabled"
           :aria-describedby="`${id}-help`"
-          :aria-invalid="!valid"
+          :aria-invalid="!inRange(modelValue.spread, 0.01, 0.5)"
           @input="number('spread', $event)"
         />
       </label>
@@ -95,10 +124,26 @@ function number(key: 'center' | 'spread' | 'strength', event: Event) {
       />
     </label>
     <p v-if="!valid" class="user-error" role="alert">
-      Revisa los valores: deben ser números dentro de los rangos indicados.
+      <template v-if="invalidOrder"
+        >El segundo centro debe ser mayor que el primero.</template
+      >
+      <template v-else
+        >Completa los campos con valores dentro de los rangos
+        indicados.</template
+      >
     </p>
     <p :id="`${id}-help`" class="demo-help">
-      <template v-if="modelValue.distribution === 'normal'"
+      <template v-if="bimodal">
+        <template v-if="participants >= 2"
+          >{{ Math.ceil(participants / 2) }} en el primer grupo y
+          {{ Math.floor(participants / 2) }} en el segundo.</template
+        >
+        Cada persona mantiene su grupo en las dimensiones bimodales. Los centros
+        son fracciones del rango de cada pregunta, de 0 (mínimo) a 1 (máximo).
+        La dispersión se aplica a ambos grupos. Si se superponen, puede verse un
+        solo pico.
+      </template>
+      <template v-else-if="modelValue.distribution === 'normal'"
         >0 representa el mínimo del rango y 1 el máximo. La dispersión controla
         qué tan extendidas quedan las respuestas. La distribución se limita a
         ese rango.</template
