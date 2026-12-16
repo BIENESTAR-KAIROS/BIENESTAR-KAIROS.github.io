@@ -114,7 +114,7 @@ try {
   }
   const clipped = metricChartValues(boundary)
   assert.equal(clipped.high, 96)
-  assert.equal(clipped.upper, 5.5)
+  assert.equal(clipped.upper, 5)
   assert.equal(clipped.intervalClipped, true)
   assert.equal(
     metricChartValues({
@@ -216,6 +216,81 @@ try {
     await compiler.compile('utils/helpers/statistics-publication.ts')
   )
   const edges = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]
+  const sum = {
+    ...metric,
+    method: 'sum',
+    values: {
+      ...metric.values,
+      min: 0,
+      max: 31,
+      mean: 7.912,
+      median: 0,
+      populationStdDev: 12.2113,
+      count: 500,
+      withinStdDevCount: 374,
+      outsideStdDevCounts: { below: 0, above: 126 },
+      histogram: {
+        edges: edges.map((x) => (x * 31) / 5),
+        counts: [341, 16, 7, 7, 1, 0, 4, 8, 20, 96],
+      },
+    },
+  }
+  const aligned = metricChartValues(sum)
+  assert.deepEqual([aligned.start, aligned.end, aligned.lower], [0, 31, 0])
+  assert.equal(aligned.low, aligned.minimum)
+  assert.equal(aligned.mean, 4 + (7.912 / 31) * 92)
+  assert.equal(aligned.high, 4 + ((7.912 + 12.2113) / 31) * 92)
+  assert.equal(aligned.intervalClipped, true)
+  assert.equal(
+    metricChartValues({
+      ...sum,
+      values: { ...sum.values, histogram: undefined },
+    }).lower,
+    0,
+  )
+  for (const context of ['admin', 'institution']) {
+    const html = await render([{ metric: sum, label: 'Suma' }], { context })
+    assert.match(
+      html,
+      /De 0 a 20\.12, Por debajo 0 personas · 0%, Dentro 374 personas · 74\.8%, Por encima 126 personas · 25\.2%/,
+    )
+    assert.match(html, /0 a 20\.12\s*<span class="table-status"/)
+    assert.doesNotMatch(html, /-4\.3/)
+    assert.equal((html.match(/axis-labels ticks/g) || []).length, 1)
+  }
+  const shifted = metricChartValues({
+    ...metric,
+    values: {
+      ...metric.values,
+      max: 4,
+      mean: 3.8,
+      median: 4,
+      histogram: {
+        edges: edges.map((x) => 1 + (x * 3) / 5),
+        counts: [1, 0, 0, 0, 0, 0, 0, 0, 1, 18],
+      },
+    },
+  })
+  assert.deepEqual([shifted.start, shifted.end, shifted.upper], [1, 4, 4])
+  assert.equal(shifted.ticks, null)
+  assert.equal(shifted.zero, null)
+  assert.equal(shifted.high, shifted.maximum)
+  const signed = metricChartValues({
+    ...metric,
+    values: {
+      ...metric.values,
+      min: -2,
+      max: 2,
+      mean: 0,
+      median: 0,
+      histogram: {
+        edges: edges.map((x) => x - 2.5),
+        counts: [0, 1, 0, 0, 0, 18, 0, 0, 0, 1],
+      },
+    },
+  })
+  assert.deepEqual([signed.start, signed.end, signed.lower], [-2.5, 2.5, -1])
+  assert.equal(signed.mean, 50)
   const counts = [9, 0, 0, 0, 0, 75, 327, 75, 0, 14]
   const distribution = {
     ...extremes,
@@ -475,7 +550,8 @@ try {
   ])
   assert.match(mixed, /escala de 0 a 5/)
   assert.match(mixed, /porcentajes van de 0 a 100/)
-  assert.match(mixed, /fuera de la escala visible/)
+  assert.match(mixed, /El intervalo se ajustó a la escala/)
+  assert.doesNotMatch(mixed, /3\.5 a 5\.5/)
   assert.equal((mixed.match(/axis-labels ticks/g) || []).length, 6)
   assert.ok(!mixed.includes('eje propio'))
   const html = await render(

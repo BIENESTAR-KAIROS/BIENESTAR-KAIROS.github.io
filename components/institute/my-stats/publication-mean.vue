@@ -10,6 +10,8 @@ import { statisticNumber as number } from '~/utils/translations/statistics-publi
 
 const props = defineProps<{
   values: PublicationValues
+  lower: number
+  upper: number
   anchor: number
   highlightBars: boolean
   label: string
@@ -31,7 +33,7 @@ const detail = computed(() => {
   const suffix = props.unit?.trim() === '%' ? ' %' : ''
   const score = (value: number) => number(value) + suffix
   const stats = `Media ${score(mean)} · Desviación estándar ${score(deviation)}`
-  const range = `De ${score(mean - deviation)} a ${score(mean + deviation)}`
+  const range = `De ${score(props.lower)} a ${score(props.upper)}`
   const frequency =
     withinStdDevCount === undefined
       ? 'Conteo no disponible'

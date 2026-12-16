@@ -86,37 +86,49 @@ export function metricChartValues(metric: PublicationMetric) {
     v.populationStdDev < 0
   )
     return null
-  const lower = v.mean - v.populationStdDev
-  const upper = v.mean + v.populationStdDev
+  const rawLower = v.mean - v.populationStdDev
+  const rawUpper = v.mean + v.populationStdDev
   const ticks = chartTicks(metric)
   const limit = ticks?.at(-1)
   const fixed =
     limit !== undefined &&
     Math.min(v.min, v.mean, v.median) >= 0 &&
     Math.max(v.max, v.mean, v.median) <= limit
-  const start = fixed ? 0 : Math.min(0, v.min, v.mean, v.median, lower)
-  const end = fixed ? limit : Math.max(0, v.max, v.mean, v.median, upper)
-  const span = end - start || 1
-  if (![lower, upper, start, end, span].every(Number.isFinite)) return null
+  // Published bin edges define the horizontal scale, even for sums. Without
+  // bins, a long lower tail alone is not evidence of negative scores.
+  const edges = v.histogram?.edges
+  const minimum = Math.min(0, v.min, v.mean, v.median)
+  const start = edges?.[0] ?? (minimum < 0 ? Math.min(minimum, rawLower) : 0)
+  const maximum = fixed ? limit : Math.max(0, v.max, v.median, rawUpper)
+  const end = edges?.at(-1) ?? (maximum === start ? start + 1 : maximum)
+  const span = end - start
+  if (
+    span <= 0 ||
+    ![rawLower, rawUpper, start, end, span].every(Number.isFinite)
+  )
+    return null
+  const lower = Math.max(start, rawLower)
+  const upper = Math.min(end, rawUpper)
   const position = (value: number) => 4 + ((value - start) / span) * 92
+  const baseline = position(Math.max(start, Math.min(0, end)))
   return {
     values: v,
     segments: histogramSegments(v),
-    ticks: fixed ? ticks : null,
-    intervalClipped: lower < start || upper > end,
+    ticks: fixed && start === 0 && end === limit ? ticks : null,
+    intervalClipped: lower !== rawLower || upper !== rawUpper,
     start,
-    end: end === start ? start + 1 : end,
+    end,
     lower,
     upper,
-    zero: position(0),
+    zero: start <= 0 && end >= 0 ? baseline : null,
     mean: position(v.mean),
     median: position(v.median),
     minimum: position(v.min),
     maximum: position(v.max),
-    low: position(Math.max(start, lower)),
-    high: position(Math.min(end, upper)),
-    barStart: Math.min(position(0), position(v.mean)),
-    barWidth: Math.abs(position(v.mean) - position(0)),
+    low: position(lower),
+    high: position(upper),
+    barStart: Math.min(baseline, position(v.mean)),
+    barWidth: Math.abs(position(v.mean) - baseline),
   }
 }
 

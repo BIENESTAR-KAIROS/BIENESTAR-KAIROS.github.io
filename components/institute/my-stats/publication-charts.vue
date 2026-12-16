@@ -36,6 +36,12 @@ const rows = computed(() =>
   })),
 )
 const scored = computed(() => rows.value.filter((row) => row.chart !== null))
+function spreadTicks(chart: NonNullable<ReturnType<typeof metricChartValues>>) {
+  if (chart.ticks) return chart.ticks
+  const marks = chart.values.histogram?.edges.filter((_, i) => i % 2 === 0)
+  if (marks && marks.every((tick) => number(tick).length <= 4)) return marks
+  return [chart.start, chart.end]
+}
 const hasExtremeCounts = computed(() =>
   scored.value.some((row) => row.chart?.values.extremeCounts),
 )
@@ -137,6 +143,7 @@ const view = ref<'spread' | 'coverage' | 'comparison'>('spread')
             >
               <line x1="4" x2="96" y1="10" y2="10" class="axis" />
               <line
+                v-if="row.chart.zero !== null"
                 :x1="row.chart.zero"
                 :x2="row.chart.zero"
                 y1="3"
@@ -202,11 +209,12 @@ const view = ref<'spread' | 'coverage' | 'comparison'>('spread')
     >
       <h4>Dispersión de puntuaciones</h4>
       <p>
-        La línea gruesa abarca una desviación estándar a cada lado de la media.
-        Pasa el cursor sobre el punto de la media o tócalo para ver el rango y
-        el reparto de personas por debajo, dentro y por encima. Si una barra
-        abarca varios grupos, cada color representa su cantidad de personas. Los
-        rombos señalan la puntuación más baja y la más alta observadas.
+        La línea gruesa muestra una desviación estándar a cada lado de la media
+        hasta los límites del eje. Pasa el cursor sobre el punto de la media o
+        tócalo para ver el rango y el reparto de personas por debajo, dentro y
+        por encima. Si una barra abarca varios grupos, cada color representa su
+        cantidad de personas. Los rombos señalan la puntuación más baja y la más
+        alta observadas.
       </p>
       <p v-if="hasExtremeCounts">
         Pasa el cursor sobre un rombo o tócalo para ver cuántas personas
@@ -244,10 +252,6 @@ const view = ref<'spread' | 'coverage' | 'comparison'>('spread')
               :total="row.chart.values.count"
               :peak="peakFrequency"
             />
-            <div v-if="!row.chart.ticks" class="axis-labels">
-              <span>{{ number(row.chart.values.histogram.edges[0]) }}</span>
-              <span>{{ number(row.chart.values.histogram.edges[10]) }}</span>
-            </div>
           </div>
           <div class="plot spread-plot">
             <svg
@@ -288,6 +292,8 @@ const view = ref<'spread' | 'coverage' | 'comparison'>('spread')
             </svg>
             <PublicationMean
               :values="row.chart.values"
+              :lower="row.chart.lower"
+              :upper="row.chart.upper"
               :anchor="row.chart.mean"
               :highlight-bars="!!row.chart.segments"
               :label="row.label"
@@ -312,18 +318,10 @@ const view = ref<'spread' | 'coverage' | 'comparison'>('spread')
                 :style="{ left: `${row.chart.maximum}%` }"
               />
             </template>
-            <div
-              v-if="row.chart.ticks"
-              aria-hidden="true"
-              class="axis-labels ticks"
-            >
-              <span v-for="tick in row.chart.ticks" :key="tick">{{
-                tick
+            <div aria-hidden="true" class="axis-labels ticks">
+              <span v-for="tick in spreadTicks(row.chart)" :key="tick">{{
+                number(tick)
               }}</span>
-            </div>
-            <div v-else aria-hidden="true" class="axis-labels">
-              <span>{{ number(row.chart.start) }}</span
-              ><span>{{ number(row.chart.end) }}</span>
             </div>
           </div>
           <p class="row-values spread-values">
@@ -395,9 +393,8 @@ const view = ref<'spread' | 'coverage' | 'comparison'>('spread')
             Frecuencias no disponibles en este informe.
           </p>
           <p v-if="row.chart.intervalClipped" class="row-values note">
-            El intervalo de {{ number(row.chart.lower) }} a
-            {{ number(row.chart.upper) }}
-            se extiende fuera de la escala visible.
+            El intervalo se ajustó a la escala y se muestra de
+            {{ number(row.chart.lower) }} a {{ number(row.chart.upper) }}.
           </p>
         </template>
       </div>
@@ -512,7 +509,7 @@ const view = ref<'spread' | 'coverage' | 'comparison'>('spread')
               <th scope="col">Media</th>
               <th scope="col">Mediana</th>
               <th scope="col">Desviación estándar</th>
-              <th scope="col">Media ±1 desviación</th>
+              <th scope="col">Media ±1 desviación dentro de la escala</th>
               <th scope="col">Mínimo</th>
               <th scope="col">Máximo</th>
               <th scope="col">Cobertura de puntuación</th>
@@ -543,6 +540,9 @@ const view = ref<'spread' | 'coverage' | 'comparison'>('spread')
                     ? `${number(row.chart.lower)} a ${number(row.chart.upper)}`
                     : '—'
                 }}
+                <span v-if="row.chart?.intervalClipped" class="table-status">
+                  Ajustado a la escala
+                </span>
                 <template v-if="row.chart?.values.outsideStdDevCounts">
                   <span
                     v-for="group in spreadFrequencies(row.chart.values)"

@@ -420,6 +420,18 @@ La tabla y los nombres accesibles comunican el desglose en texto. Al cerrar
 el detalle o si el informe carece del desglose, se mantiene la paleta del
 contexto. El PDF sigue pendiente de actualización.
 
+**16 de diciembre de 2026 · Eje único en Dispersión.**
+En informes demo e institucionales, el primer y el último límite del histograma
+definen el eje de la fila, también en las sumas. Las barras, el punto de la
+media y los rombos comparten las mismas marcas. Si la media más o menos una
+desviación rebasa el eje, la línea, el detalle accesible y la tabla muestran
+solo el tramo dentro de la escala. La fila y la tabla indican el ajuste.
+Esto sustituye la indicación anterior de mostrar el intervalo completo.
+Se conservan las puntuaciones negativas cuando la escala las incluye, así
+como la desviación y los conteos publicados. Sin histograma, se usan las
+escalas compartidas o el eje propio de la fila. El PDF sigue pendiente de
+actualización.
+
 ## 16. Diseñar también lo que falta
 
 Los estados son parte del componente, no pantallas improvisadas al final.
