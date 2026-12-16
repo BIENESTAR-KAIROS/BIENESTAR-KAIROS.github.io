@@ -29,14 +29,14 @@ export const useEntryLocation = defineStore('entry-location', () => {
     try {
       ask.value = localStorage.getItem(key.value) !== 'off'
       shared.value =
-        sessionStorage.getItem(key.value + ':shared') === String(auth.expiresAt)
+        sessionStorage.getItem(key.value + ':shared') === auth.sessionId
     } catch {
       ask.value = true
       shared.value = false
     }
   }
 
-  watch([key, () => auth.accessToken], restore, {
+  watch([key, () => auth.sessionId], restore, {
     immediate: true,
     flush: 'sync',
   })
@@ -60,11 +60,11 @@ export const useEntryLocation = defineStore('entry-location', () => {
     if (!statistics.eligible || !ask.value || busy.value) return false
     if (shared.value) return true
     const id = ++generation
-    const token = auth.accessToken
+    const session = auth.sessionId
     const valid = () =>
       generation === id &&
       statistics.eligible &&
-      auth.accessToken === token &&
+      auth.sessionId === session &&
       ask.value
     busy.value = true
     message.value = ''
@@ -89,7 +89,7 @@ export const useEntryLocation = defineStore('entry-location', () => {
         '/entry-statistics',
         { notice: 'regional-entry-v1', region },
         {
-          headers: { Authorization: 'Bearer ' + token },
+          headers: { Authorization: 'Bearer ' + auth.accessToken },
           timeout: 10000,
           signal: delivery.signal,
         },
@@ -97,7 +97,7 @@ export const useEntryLocation = defineStore('entry-location', () => {
       if (!valid()) return false
       shared.value = true
       try {
-        sessionStorage.setItem(key.value + ':shared', String(auth.expiresAt))
+        sessionStorage.setItem(key.value + ':shared', auth.sessionId)
       } catch {
         /* Optional storage. */
       }

@@ -19,7 +19,7 @@ const canAsk = computed(
       <AppBarUser />
       <NavBarUser />
       <StudentPreviewBanner />
-      <EntryStatisticsPrompt v-if="canAsk" :key="auth.expiresAt" />
+      <EntryStatisticsPrompt v-if="canAsk" :key="auth.sessionId" />
       <NuxtPage
         :key="`${auth.institutionContextMode}:${auth.activeInstitute?._id ?? 'self'}`"
       />

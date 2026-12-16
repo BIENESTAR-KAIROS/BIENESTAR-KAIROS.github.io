@@ -7,9 +7,8 @@ import { useEntryLocation } from '~/store/entry-location'
 const auth = useAuthStore()
 const stats = useOptionalStatistics()
 const location = useEntryLocation()
-const token = auth.accessToken
 const key = 'kairos-region-v2:' + (auth.user?._id || auth.user?.id)
-const session = String(auth.expiresAt)
+const session = auth.sessionId
 const visible = ref(false)
 const locationSelected = ref(false)
 const technicalSelected = ref(true)
@@ -17,7 +16,7 @@ const busy = ref(false)
 const message = ref('')
 let mounted = true
 function current() {
-  return mounted && auth.accessToken === token && stats.eligible
+  return mounted && auth.sessionId === session && stats.eligible
 }
 function refresh() {
   void stats.load()

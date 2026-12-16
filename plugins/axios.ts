@@ -10,6 +10,7 @@ import {
 import { UserRolEnum } from '~/interfaces/user/enum/user-rol.enum'
 
 export default defineNuxtPlugin((nuxtApp) => {
+  const router = useRouter()
   const config = nuxtApp.$config.public
   const baseURL =
     escanorBase(
@@ -22,10 +23,11 @@ export default defineNuxtPlugin((nuxtApp) => {
     const auth = useAuthStore()
     const studentPreview =
       auth.isStudentPreview &&
-      nuxtApp.$router.currentRoute.value.path.startsWith('/user/')
+      router.currentRoute.value.path.startsWith('/user/')
     if (
       studentPreview &&
       config.url !== '/auth/logout' &&
+      config.url !== '/auth/refresh' &&
       !['get', 'head', 'options'].includes(
         (config.method || 'get').toLowerCase(),
       )
@@ -38,7 +40,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     delete config.headers['x-kairos-view']
     // Scope institutional calls without changing the signed-in account or its membership.
     if (
-      ((nuxtApp.$router.currentRoute.value.path.startsWith('/institute/') &&
+      ((router.currentRoute.value.path.startsWith('/institute/') &&
         auth.isInstitutionContext) ||
         studentPreview) &&
       !config.url?.startsWith('/auth/')
@@ -51,6 +53,42 @@ export default defineNuxtPlugin((nuxtApp) => {
     }
     config.baseURL = baseURL
     return config
+  })
+
+  // Some routes also return 401 for a role mismatch. Confirm the session
+  // independently, never replay a submitted exam or a write request.
+  let checking = ''
+  api.interceptors.response.use(undefined, async (error: unknown) => {
+    if (
+      axios.isAxiosError(error) &&
+      error.response?.status === 401 &&
+      !error.config?.url?.startsWith('/auth/')
+    ) {
+      const auth = useAuthStore()
+      const token = auth.accessToken
+      if (
+        token &&
+        checking !== token &&
+        !auth.signingOut &&
+        error.config?.headers?.Authorization === 'Bearer ' + token
+      ) {
+        checking = token
+        try {
+          await api.get('/auth/profile', { timeout: 10000 })
+        } catch (failure) {
+          if (
+            axios.isAxiosError(failure) &&
+            failure.response?.status === 401 &&
+            token === auth.accessToken &&
+            !auth.signingOut
+          )
+            auth.expire()
+        } finally {
+          if (checking === token) checking = ''
+        }
+      }
+    }
+    return Promise.reject(error)
   })
 
   const statsApi = axios.create({
@@ -68,7 +106,7 @@ export default defineNuxtPlugin((nuxtApp) => {
         !['get', 'head'].includes((config.method || 'get').toLowerCase())
       )
         throw new Error('La consulta demo institucional es de solo lectura.')
-      const path = nuxtApp.$router.currentRoute.value.path
+      const path = router.currentRoute.value.path
       const requestedInstitution = config.headers.get('X-Kairos-Institution')
       const adminDemo =
         demo &&

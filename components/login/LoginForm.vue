@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ILoginResponse } from '~/interfaces/login/login-response.interface'
 import { UserRolEnum } from '~/interfaces/user/enum/user-rol.enum'
+import { resumeRoute, resumeKey } from '~/utils/helpers/session'
 import { useAuthStore } from '~/store/auth'
 import { useUserStore } from '~/store/user'
 import { required, validEmail } from '~/utils/helpers/form-rules'
@@ -11,6 +12,9 @@ import { questionnaireReference } from '~/utils/helpers/questionnaire-reference'
 const route = useRoute()
 const { $axios, $router } = useNuxtApp()
 
+const returning = computed(
+  () => authStore.sessionEnded || !!sessionStorage.getItem(resumeKey),
+)
 const email = ref('')
 const password = ref('')
 const isLoading = ref(false)
@@ -71,7 +75,12 @@ const login = async () => {
 
     if (authStore.isAuthenticated) {
       userStore.user = authStore.user
-      if (authStore.user?.roles.includes(UserRolEnum.KAIROS_ADMIN)) {
+      const destination = resumeRoute(
+        authStore.user?._id || authStore.user?.id || '',
+      )
+      if (destination && $router.resolve(destination).matched.length) {
+        await $router.replace(destination)
+      } else if (authStore.user?.roles.includes(UserRolEnum.KAIROS_ADMIN)) {
         $router.push('/admin/registration')
       } else if (
         authStore.user?.roles.includes(UserRolEnum.INSTITUTION_ADMIN) ||
@@ -104,7 +113,11 @@ const login = async () => {
     <div class="login-form__card">
       <div class="login-form__header">
         <h2>¡Qué gusto verte!</h2>
-        <p>Entra con el correo con el que te registraste.</p>
+        <p v-if="returning" role="status">
+          Tu sesión terminó. Ingresa con la misma cuenta para retomar tu
+          actividad.
+        </p>
+        <p v-else>Entra con el correo con el que te registraste.</p>
       </div>
 
       <label class="login-form__field">
