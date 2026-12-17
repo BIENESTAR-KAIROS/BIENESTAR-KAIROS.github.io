@@ -71,6 +71,9 @@ export default defineNuxtConfig({
     // Nitro serves the SPA shell dynamically. Workbox needs a versioned entry
     // for the navigation fallback even when no index.html is emitted.
     additionalManifestEntries: [{ url: '/', revision: randomUUID() }],
+    workbox: {
+      globPatterns: ['**/*.{js,css,html}', '_nuxt/*.{png,woff2}'],
+    },
     includeAssets: ['logo-dark.png', 'logo-white.png', 'favicon.ico'],
   },
   leaflet: {
