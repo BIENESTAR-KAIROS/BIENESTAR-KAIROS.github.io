@@ -3,6 +3,7 @@ import SessionNotice from '~/components/global/SessionNotice.vue'
 </script>
 
 <template>
+  <NuxtPwaManifest />
   <NuxtLayout>
     <NuxtRouteAnnouncer />
     <NuxtPage />

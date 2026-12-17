@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { resolvePath } from 'nuxt/kit'
 import vuetify, { transformAssetUrls } from 'vite-plugin-vuetify'
 // https://nuxt.com/docs/api/configuration/nuxt-config
@@ -59,6 +60,22 @@ export default defineNuxtConfig({
     '@nuxt/eslint',
     '@nuxtjs/leaflet',
   ],
+  pwa: {
+    manifest: {
+      name: 'Bienestar KAIROS',
+      short_name: 'KAIROS',
+      lang: 'es',
+      theme_color: '#04474A',
+      icons: [{ src: '/logo-dark.png', sizes: '2250x2250', type: 'image/png' }],
+    },
+    // Nitro serves the SPA shell dynamically. Workbox needs a versioned entry
+    // for the navigation fallback even when no index.html is emitted.
+    additionalManifestEntries: [{ url: '/', revision: randomUUID() }],
+    generateSW: {
+      globPatterns: ['**/*.{js,css,html}', '_nuxt/*.{png,woff2}'],
+    },
+    includeAssets: ['logo-dark.png', 'logo-white.png', 'favicon.ico'],
+  },
   leaflet: {
     heat: true,
   },
