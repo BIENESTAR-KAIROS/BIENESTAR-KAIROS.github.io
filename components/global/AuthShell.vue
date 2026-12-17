@@ -18,7 +18,7 @@ withDefaults(
         <section class="auth-shell__promo">
           <div class="auth-shell__brand">
             <v-img
-              src="public/logo-white.png"
+              src="/logo-white.png"
               width="110"
               height="110"
               alt="Kairos"
