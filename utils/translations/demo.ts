@@ -7,6 +7,7 @@ import type {
 export const demoDistributions: { value: DemoDistribution; label: string }[] = [
   { value: 'uniform', label: 'Uniforme' },
   { value: 'normal', label: 'Normal' },
+  { value: 'bimodal', label: 'Bimodal (dos grupos)' },
   { value: 'low', label: 'Hacia puntuaciones bajas' },
   { value: 'high', label: 'Hacia puntuaciones altas' },
 ]
@@ -22,6 +23,8 @@ export function demoProfileLabel(p: DemoProfile): string {
   const label =
     demoDistributions.find((d) => d.value === p.distribution)?.label ||
     'Sin distribución'
+  if (p.distribution === 'bimodal' && p.secondCenter !== undefined)
+    return `${label} · centros ${p.center} y ${p.secondCenter} · dispersión ${p.spread}`
   if (p.distribution === 'normal')
     return `${label} · centro ${Math.round(p.center * 100)}% · dispersión ${Math.round(p.spread * 100)}%`
   if (p.distribution === 'low' || p.distribution === 'high')

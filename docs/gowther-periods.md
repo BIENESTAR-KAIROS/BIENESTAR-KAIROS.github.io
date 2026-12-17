@@ -84,14 +84,21 @@ Los informes reales y demo reutilizan `publication-charts.vue` sobre los agregad
 ya publicados: media con marca de mediana, media ±1 desviación estándar poblacional
 y cobertura. Incluyen valores textuales y tabla accesible; los SVG son decorativos
 para lectores de pantalla. Las preguntas se consultan dentro del detalle existente.
-Un selector de botones con estado anunciado permite ver una gráfica a la vez;
-la tabla reúne los valores de las tres vistas.
+El selector abre en Dispersión, seguido de Cobertura y Media y mediana.
+La vista inicial distingue la media y su intervalo de una desviación estándar
+del rango observado, cuyos rombos se sitúan según `values.min` y `values.max`
+publicados. Los extremos coincidentes comparten una marca. La tabla reúne los
+valores de las tres vistas, incluidos ambos extremos.
 No se agregan peticiones, datos individuales, filtros ni cambios de publicación.
 
-Cada métrica tiene su propio eje numérico: la API no declara los rangos teóricos y
-unidad/método iguales no acreditan escalas equivalentes. Los ejes incluyen cero,
-extremos observados y el intervalo de dispersión; no normalizan puntuaciones a 100
-ni ordenan las dimensiones por una supuesta gravedad. Un cero válido se representa;
+Los promedios simples y ponderados de dimensiones y del resultado general en
+puntos comparten un eje de 0 a 5 cuando los valores observados caben en ese
+rango. Las métricas porcentuales usan 0–100 %. La escala es una guía visual
+y no presupone rangos teóricos ni modifica los datos. Si la media ±1 desviación
+rebasa el eje, se limita solo el trazo, se avisa y se conserva el intervalo
+completo en el texto y la tabla. Las preguntas y demás métricas conservan
+ejes individuales que incluyen el cero, los extremos observados y el intervalo.
+Un cero válido se representa;
 una puntuación suprimida no dibuja barras ni intervalos. Los motivos siguen visibles.
 El intervalo no es de confianza y no garantiza contener un porcentaje de personas.
 
@@ -104,9 +111,8 @@ sin reconstruirse a partir de otras métricas; supresión por calidad puede most
 la cobertura permitida por el servidor. La tabla respeta las mismas reglas.
 
 `node scripts/check-publication-charts.mjs` verifica ejes negativos/cero/porcentaje,
-supresión defensiva, cobertura y HTML accesible con fixtures en memoria. La
-distribución de frecuencias/histograma queda para ampliar el contrato de Gowther;
-no se aproxima mediante una campana normal desde estos agregados.
+supresión defensiva, cobertura, histogramas, conteos exactos y HTML accesible
+con datos de prueba en memoria.
 
 ## Consulta de informes reales
 
@@ -222,3 +228,42 @@ Las pruebas comprueban los ocho contratos, los valores esperados, las supresione
 la selección del último intento y el marcado visual sintético. Se mantienen los
 criterios institucionales del brandbook; la fuente usa Figtree si está instalada,
 con alternativa sans-serif local para funcionar sin descargar recursos externos.
+
+## Frecuencias en Dispersión
+
+Desde el 15 de diciembre de 2026, las dimensiones y el resultado general admiten
+`values.histogram`. Sus once límites delimitan diez intervalos contiguos, cerrados
+a la izquierda y abiertos a la derecha salvo el último, que incluye el máximo.
+La suma de los diez conteos coincide con las puntuaciones válidas de la fila.
+La tabla calcula porcentajes sobre ese mismo total. Una publicación anterior
+o protegida puede carecer de histograma. Nunca se estiman frecuencias a partir
+de la media, la desviación o los extremos. Los informes demo preparados antes
+de este cambio requieren una nueva generación explícita para incluirlo.
+
+Los rombos y la tabla utilizan el par opcional `values.extremeCounts` de
+Gowther para mostrar la cantidad exacta de personas con el mínimo y el
+máximo antes del redondeo. El porcentaje se calcula sobre `values.count`.
+Si el dato falta por antigüedad o protección, las marcas se conservan sin
+detalle. Los conteos se validan contra el total y los intervalos disponibles,
+respetando el mínimo de publicación incluso en el resto de cada intervalo.
+
+En Dispersión, el punto de la media indica la media, la desviación estándar
+poblacional y el intervalo completo. El campo opcional `values.withinStdDevCount`
+cuenta las puntuaciones comprendidas entre ambos límites antes del redondeo,
+incluidos los límites. El porcentaje se calcula sobre `values.count`. Si el
+informe no publica el conteo, se indica que no está disponible. Las barras
+parciales y una distribución normal teórica no permiten recuperarlo.
+
+Cuando se publica `values.outsideStdDevCounts`, el detalle del punto de la
+media y la tabla incluyen los conteos `below` y `above` junto con el interior.
+Los tres se validan contra las puntuaciones válidas, los extremos y las barras.
+Cada porcentaje usa el mismo total. El par ausente conserva la vista anterior,
+incluso cuando el informe solo permite mostrar la frecuencia central.
+
+Al consultar la media, las barras se colorean solo cuando están publicados
+el histograma y los tres conteos del rango. Ambos conjuntos ordenan las
+mismas puntuaciones de menor a mayor. La intersección de sus posiciones
+acumuladas da las cantidades exactas en cada segmento, incluso si los dos
+límites caen en una misma barra. No se interpola con el ancho del intervalo.
+La altura de cada segmento corresponde a su cantidad. La tabla por intervalo
+identifica los grupos y detalla los conteos de las barras compartidas.

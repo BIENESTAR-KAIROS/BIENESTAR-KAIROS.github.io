@@ -1,9 +1,10 @@
 import type { PublicationMetric } from './statistics-publication.interface'
 
-export type DemoDistribution = 'uniform' | 'normal' | 'low' | 'high'
+export type DemoDistribution = 'uniform' | 'normal' | 'bimodal' | 'low' | 'high'
 export interface DemoProfile {
   distribution: DemoDistribution
   center: number
+  secondCenter?: number
   spread: number
   strength: number
 }

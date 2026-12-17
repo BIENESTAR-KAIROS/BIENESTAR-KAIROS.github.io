@@ -90,6 +90,13 @@ export function useDemoSetup() {
     }
     return false
   })
+  const tooFewForMixture = computed(
+    () =>
+      inspection.value?.assignment.count === 1 &&
+      [defaultProfile.value, ...Object.values(dimensionProfiles.value)].some(
+        (profile) => profile.distribution === 'bimodal',
+      ),
+  )
   const canSubmit = computed(
     () =>
       !!inspection.value &&
@@ -101,6 +108,7 @@ export function useDemoSetup() {
       !inProgress.value &&
       !inspection.value.state.cleanupPending &&
       !overlapping.value &&
+      !tooFewForMixture.value &&
       validDemoProfile(defaultProfile.value) &&
       Object.values(dimensionProfiles.value).every(validDemoProfile) &&
       inspection.value.state.latestVersion < Number.MAX_SAFE_INTEGER,
@@ -497,6 +505,7 @@ export function useDemoSetup() {
     labels,
     defaultProfile,
     dimensionProfiles,
+    tooFewForMixture,
     loadingInstitutions,
     loadingCatalog,
     loading,
