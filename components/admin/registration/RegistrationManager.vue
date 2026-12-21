@@ -10,6 +10,7 @@ const props = withDefaults(defineProps<{ mode?: 'whitelist' | 'create' }>(), {
   mode: 'whitelist',
 })
 const { $axios } = useNuxtApp()
+const { grants, emailField, confirmationPanel } = useGlobalRegistrationGrants()
 const domains = ref<string[]>([])
 const loading = ref(true)
 const loadError = ref('')
@@ -189,8 +190,10 @@ async function createInstitution() {
 }
 
 onMounted(() => {
-  if (props.mode === 'whitelist') void load()
-  else loading.value = false
+  if (props.mode === 'whitelist') {
+    void grants.load()
+    void load()
+  } else loading.value = false
 })
 </script>
 
@@ -212,10 +215,148 @@ onMounted(() => {
         {{
           props.mode === 'create'
             ? 'Registra sus datos de contacto y dominios para vincular a sus usuarios.'
-            : 'Configura los dominios permitidos para crear cuentas independientes.'
+            : 'Gestiona los accesos de administración global y los dominios para cuentas independientes.'
         }}
       </p>
     </header>
+    <section
+      v-if="props.mode === 'whitelist'"
+      class="registration-manager__panel"
+      aria-labelledby="global-title"
+      :aria-busy="grants.saving || grants.loading"
+    >
+      <h2 id="global-title">Administradores globales de KAIROS</h2>
+      <p id="global-help">
+        La persona podrá administrar todas las instituciones y usuarios cuando
+        se registre y verifique este correo. El prerregistro no envía una
+        invitación.
+      </p>
+      <form
+        class="registration-manager__domain-form"
+        @submit.prevent="grants.request()"
+      >
+        <label>
+          <span>Correo electrónico</span>
+          <input
+            ref="emailField"
+            v-model.trim="grants.email"
+            type="email"
+            required
+            maxlength="254"
+            pattern="[^*]+"
+            title="Escribe una dirección sin comodines."
+            placeholder="nombre@ejemplo.com"
+            autocomplete="off"
+            autocapitalize="none"
+            aria-describedby="global-help"
+            :disabled="
+              grants.loading || !!grants.confirmation || !!grants.loadError
+            "
+          />
+        </label>
+        <button
+          class="registration-manager__button"
+          type="submit"
+          :disabled="
+            grants.loading || !!grants.confirmation || !!grants.loadError
+          "
+        >
+          Prerregistrar correo
+        </button>
+      </form>
+      <div
+        v-if="grants.confirmation"
+        ref="confirmationPanel"
+        tabindex="-1"
+        role="group"
+        aria-labelledby="global-confirm"
+        class="registration-manager__confirmation"
+        @keydown.esc="!grants.saving && grants.close()"
+      >
+        <p v-if="grants.confirmation.action === 'add'" id="global-confirm">
+          ¿Dar a <strong>{{ grants.confirmation.email }}</strong> el rol de
+          administrador global de KAIROS cuando verifique su correo?
+        </p>
+        <p v-else id="global-confirm">
+          ¿Cancelar el acceso global pendiente de
+          <strong>{{ grants.confirmation.email }}</strong
+          >?
+        </p>
+        <div class="registration-manager__actions">
+          <button
+            type="button"
+            class="registration-manager__button"
+            :disabled="grants.saving"
+            @click="grants.confirm"
+          >
+            {{
+              grants.saving
+                ? 'Guardando…'
+                : grants.confirmation.action === 'add'
+                  ? 'Confirmar prerregistro'
+                  : 'Confirmar cancelación'
+            }}
+          </button>
+          <button
+            type="button"
+            class="registration-manager__secondary"
+            :disabled="grants.saving"
+            @click="grants.close"
+          >
+            Volver
+          </button>
+        </div>
+      </div>
+      <p
+        v-if="grants.message"
+        role="status"
+        class="registration-manager__success"
+      >
+        {{ grants.message }}
+      </p>
+      <p v-if="grants.error" role="alert" class="registration-manager__error">
+        {{ grants.error }}
+        <NuxtLink
+          v-if="grants.existingUser"
+          class="registration-manager__back"
+          :to="`/admin/users/${grants.existingUser}`"
+          >Abrir perfil</NuxtLink
+        >
+      </p>
+      <h3>Accesos globales pendientes</h3>
+      <p v-if="grants.loading" role="status">Consultando accesos…</p>
+      <div
+        v-else-if="grants.loadError"
+        role="alert"
+        class="registration-manager__error"
+      >
+        <p>{{ grants.loadError }}</p>
+        <button
+          type="button"
+          class="registration-manager__secondary"
+          @click="grants.load"
+        >
+          Volver a intentar
+        </button>
+      </div>
+      <p v-else-if="!grants.pending.length" class="registration-manager__note">
+        No hay accesos globales pendientes.
+      </p>
+      <ul v-else class="registration-manager__domains">
+        <li v-for="address in grants.pending" :key="address">
+          <span>{{ address }}</span>
+          <button
+            type="button"
+            class="registration-manager__text-button"
+            :aria-label="`Cancelar acceso global de ${address}`"
+            :disabled="!!grants.confirmation"
+            @click="grants.request(address)"
+          >
+            Cancelar
+          </button>
+        </li>
+      </ul>
+    </section>
     <p v-if="loading" role="status">Cargando configuración…</p>
     <div v-else-if="loadError" class="registration-manager__error" role="alert">
       <p>{{ loadError }}</p>
@@ -302,8 +443,9 @@ onMounted(() => {
         >
           <p>
             ¿Quitar <strong>{{ removeDomain }}</strong
-            >? Se bloquearán nuevos registros y verificaciones pendientes de
-            este dominio. Las cuentas verificadas conservarán su acceso.
+            >? Se bloquearán los registros y verificaciones que dependan de este
+            dominio. Los accesos por correo seguirán vigentes. Las cuentas
+            verificadas conservarán su acceso.
           </p>
           <div class="registration-manager__actions">
             <button
@@ -665,6 +807,13 @@ onMounted(() => {
 }
 .registration-manager__text-button:hover {
   background: #dbf2f4;
+}
+.registration-manager__panel {
+  overflow-wrap: anywhere;
+}
+.registration-manager__confirmation:focus {
+  outline: 3px solid #065c5d;
+  outline-offset: 3px;
 }
 .registration-manager__confirmation {
   margin-top: 20px;
