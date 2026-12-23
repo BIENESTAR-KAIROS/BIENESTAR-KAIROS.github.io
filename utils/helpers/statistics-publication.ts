@@ -1,5 +1,7 @@
 import type {
   PublicationLabels,
+  ReportPresentation,
+  StatisticsPublication,
   PublicationMetric,
   PublicationQuery,
   StatisticsPublicationResponse,
@@ -124,26 +126,26 @@ function validateFrequencies(v: Record<string, unknown>, minimum: number) {
   ensure(Array.isArray(counts) && counts.length === 10)
   const start = edges[0]
   const end = edges[10]
+  ensure(finite(start) && finite(end))
   ensure(start < end && start <= Number(v.min) && end >= Number(v.max))
   let sum = 0
   let leftPartial = 0
   let rightPartial = 0
   for (const [i, count] of counts.entries()) {
-    ensure(
-      edges[i] < edges[i + 1] && edges[i] === (start * (10 - i) + end * i) / 10,
-    )
+    const from = edges[i]
+    const until = edges[i + 1]
+    ensure(finite(from) && finite(until))
+    ensure(from < until && from === (start * (10 - i) + end * i) / 10)
     ensure(
       integer(count, 0, total) &&
         (count === 0 || count >= minimum) &&
         (count === total || total - count >= minimum),
     )
     const includes = (x: number) =>
-      edges[i] <= x && (x < edges[i + 1] || (i === 9 && x === end))
+      from <= x && (x < until || (i === 9 && x === end))
     if (includes(Number(v.min)) || includes(Number(v.max))) ensure(count > 0)
     if (count > 0)
-      ensure(
-        edges[i] <= Number(v.max) && (edges[i + 1] > Number(v.min) || i === 9),
-      )
+      ensure(from <= Number(v.max) && (until > Number(v.min) || i === 9))
     let remaining = count
     if (extremes) {
       const atMin = includes(Number(v.min)) ? Number(extremes.min) : 0
@@ -152,9 +154,9 @@ function validateFrequencies(v: Record<string, unknown>, minimum: number) {
       ensure(safe(remaining))
     }
     if (spread !== undefined && remaining > 0) {
-      const left = Math.max(edges[i], Number(v.min))
-      const right = Math.min(edges[i + 1], Number(v.max))
-      const fullyBelow = right < lower || (i < 9 && edges[i + 1] === lower)
+      const left = Math.max(from, Number(v.min))
+      const right = Math.min(until, Number(v.max))
+      const fullyBelow = right < lower || (i < 9 && until === lower)
       if (fullyBelow || left > upper || (inRange(left) && inRange(right))) {
         deduct(left, remaining)
       } else {
@@ -401,5 +403,129 @@ export function parseStatisticsPublication(
   r.metrics.forEach((m) => validatePublicationMetric(m, false))
   r.questions.forEach((m) => validatePublicationMetric(m, true))
   validateComparisons(r)
-  return value as StatisticsPublicationResponse
+  const report = data.report as StatisticsPublication
+  return {
+    status: 'evaluated',
+    reasons: [],
+    report: withPresentation(report, report.minCohort),
+  }
+}
+
+// An unsupported extension must not make a previously readable report unusable.
+export function withPresentation<
+  T extends {
+    presentation?: ReportPresentation
+    participants: number
+    metrics: PublicationMetric[]
+  },
+>(report: T, minimum: number): T {
+  const p = report.presentation
+  if (p === undefined) return report
+  try {
+    ensure(
+      p?.version === 1 &&
+        typeof p.title === 'string' &&
+        !!p.title.trim() &&
+        p.title.length <= 240 &&
+        typeof p.instrument === 'string' &&
+        /^[\w.:-]{1,128}$/.test(p.instrument),
+    )
+    const screening = p.type === 'screening_summary'
+    ensure(
+      Array.isArray(p.rows) &&
+        (screening
+          ? p.rows.length === 1
+          : p.type === 'risk_matrix' &&
+            p.rows.length >= 3 &&
+            p.rows.length <= 65),
+    )
+    const safe = (n: number) =>
+      n === 0 || integer(n, minimum, report.participants)
+    let domains: string[] = []
+    for (const [i, row] of p.rows.entries()) {
+      ensure(
+        typeof row.label === 'string' &&
+          !!row.label.trim() &&
+          row.label.length <= 240 &&
+          Array.isArray(row.metricIds) &&
+          row.metricIds.length > 0 &&
+          row.metricIds.length <= 32,
+      )
+      if (screening)
+        ensure(
+          row.kind === 'screening' &&
+            row.cuts === undefined &&
+            row.mean === undefined,
+        )
+      else {
+        ensure(
+          Array.isArray(row.cuts) &&
+            row.cuts.length === 4 &&
+            row.cuts.every((n, j, c) => finite(n) && n > (c[j - 1] ?? 0)),
+        )
+        if (i === 0)
+          ensure(row.kind === 'overall' && row.metricIds.length === 1)
+        else if (row.kind === 'category') {
+          ensure(!domains.length)
+          domains = [...row.metricIds]
+        } else
+          ensure(
+            row.kind === 'domain' &&
+              row.metricIds.length === 1 &&
+              domains.shift() === row.metricIds[0],
+          )
+      }
+      const sources = row.metricIds.map((id) =>
+        report.metrics.find((m) => m.id === id),
+      )
+      ensure(
+        sources.every(
+          (m) => m?.kind === (row.kind === 'overall' ? 'overall' : 'dimension'),
+        ),
+      )
+      if (
+        row.reason === 'source_unavailable' ||
+        row.reason === 'insufficient_cohort'
+      ) {
+        ensure(
+          row.mean === undefined &&
+            row.valid === undefined &&
+            row.counts === undefined,
+        )
+        continue
+      }
+      ensure(
+        sources.every(
+          (m) =>
+            (m?.publicationStatus === 'published' && m.values) ||
+            (screening &&
+              m?.coverage?.notApplicable === report.participants &&
+              m.reasons.includes('not_applicable')),
+        ),
+      )
+      const valid = row.valid
+      ensure(
+        finite(valid) &&
+          integer(valid, minimum, report.participants) &&
+          safe(report.participants - valid),
+      )
+      if (!screening) ensure(finite(row.mean) && row.mean >= 0)
+      if (row.reason === 'protected_distribution')
+        ensure(row.counts === undefined)
+      else
+        ensure(
+          row.reason === undefined &&
+            Array.isArray(row.counts) &&
+            row.counts.length === (screening ? 3 : 5) &&
+            row.counts.every((n) => safe(n) && safe(valid - n)) &&
+            row.counts.reduce((a, b) => a + b, 0) === valid,
+        )
+    }
+    ensure(domains.length === 0)
+    return report
+  } catch {
+    const standard = { ...report }
+    delete standard.presentation
+    return standard
+  }
 }

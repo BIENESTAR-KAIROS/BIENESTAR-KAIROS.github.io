@@ -9,6 +9,7 @@ import type {
 import {
   validDefinitionRevision,
   validatePublicationMetric,
+  withPresentation,
 } from '~/utils/helpers/statistics-publication'
 
 export const demoID = (v: unknown): v is string =>
@@ -217,7 +218,7 @@ export function parseDemoReport(
   )
   r.questions.forEach((m) => validatePublicationMetric(m, true, 1))
   r.metrics.forEach((m) => validatePublicationMetric(m, false, 1))
-  return v as DemoReport
+  return withPresentation(v as DemoReport, 1)
 }
 export function newDemoSeed(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>

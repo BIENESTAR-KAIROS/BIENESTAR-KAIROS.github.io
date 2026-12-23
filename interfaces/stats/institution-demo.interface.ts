@@ -1,5 +1,8 @@
 import type { DemoJob } from './demo.interface'
-import type { PublicationMetric } from './statistics-publication.interface'
+import type {
+  PublicationMetric,
+  ReportPresentation,
+} from './statistics-publication.interface'
 
 export interface InstitutionDemoStatus {
   synthetic: true
@@ -11,6 +14,7 @@ export interface InstitutionDemoStatus {
   cleanupPending: boolean
 }
 export interface InstitutionDemoReport {
+  presentation?: ReportPresentation
   synthetic: true
   institutionId: string
   questionnaireId: string

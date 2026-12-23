@@ -6,6 +6,7 @@ import type {
   PublicationMetric,
 } from '~/interfaces/stats/statistics-publication.interface'
 import PublicationMetricCard from '~/components/institute/my-stats/publication-metric.vue'
+import ReportPresentation from '~/components/institute/my-stats/report-presentation.vue'
 import PublicationCharts from '~/components/institute/my-stats/publication-charts.vue'
 import { demoProfileLabel } from '~/utils/translations/demo'
 import { formatPeriodInstant } from '~/utils/helpers/statistics-period-time'
@@ -72,6 +73,13 @@ const name = (m: PublicationMetric, index: number) =>
         {{ report.configuration.definitionRevision }} del cuestionario.
       </p>
     </header>
+    <ReportPresentation
+      v-if="report.presentation"
+      :key="report.calculatedAt"
+      :presentation="report.presentation"
+      :participants="report.participants"
+      admin
+    />
     <PublicationCharts
       context="admin"
       :items="

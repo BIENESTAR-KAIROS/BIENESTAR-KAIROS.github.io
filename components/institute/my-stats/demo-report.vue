@@ -6,6 +6,7 @@ import type {
   PublicationMetric,
 } from '~/interfaces/stats/statistics-publication.interface'
 import PublicationMetricCard from './publication-metric.vue'
+import ReportPresentation from '~/components/institute/my-stats/report-presentation.vue'
 import PublicationCharts from './publication-charts.vue'
 import { formatPeriodInstant } from '~/utils/helpers/statistics-period-time'
 const props = defineProps<{
@@ -40,6 +41,12 @@ const name = (m: PublicationMetric, index: number) =>
         Faltan nombres para algunos resultados de esta revisión.
       </p>
     </header>
+    <ReportPresentation
+      v-if="report.presentation"
+      :key="report.calculatedAt"
+      :presentation="report.presentation"
+      :participants="report.participants"
+    />
     <PublicationCharts
       :items="
         report.metrics.map((metric, index) => ({

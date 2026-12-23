@@ -432,6 +432,16 @@ como la desviación y los conteos publicados. Sin histograma, se usan las
 escalas compartidas o el eje propio de la fila. El PDF sigue pendiente de
 actualización.
 
+**23 de diciembre de 2026 · Informes configurables en demos y publicaciones.**
+La vista adicional se muestra antes del análisis habitual. En matrices de
+riesgo se distingue el rango descriptivo del promedio de sumas y la
+distribución de personas sobre resultados válidos. Las categorías se abren
+para consultar dominios y cada fila declara sus cortes al activar Ver rangos.
+En móvil la escala se apila. Los cinco niveles usan azul, verde, ocre,
+naranja y granate con texto y marcador de posición. El tamizaje usa tres
+grupos descriptivos y conserva los avisos de protección. Se mantienen los
+acentos de cada contexto. El PDF queda pendiente de actualización.
+
 ## 16. Diseñar también lo que falta
 
 Los estados son parte del componente, no pantallas improvisadas al final.

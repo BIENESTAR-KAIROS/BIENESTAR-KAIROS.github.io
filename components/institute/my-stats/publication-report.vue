@@ -12,6 +12,7 @@ import {
 import { formatPeriodInstant } from '~/utils/helpers/statistics-period-time'
 import PublicationMetricCard from './publication-metric.vue'
 import PublicationComparison from './publication-comparison.vue'
+import ReportPresentation from '~/components/institute/my-stats/report-presentation.vue'
 import PublicationCharts from './publication-charts.vue'
 const props = defineProps<{
   response: StatisticsPublicationResponse
@@ -86,6 +87,12 @@ const metricLabel = (m: PublicationMetric, index: number) =>
           {{ publicationExplanation(reason) }}
         </p>
       </header>
+      <ReportPresentation
+        v-if="report.presentation"
+        :key="report.calculatedAt"
+        :presentation="report.presentation"
+        :participants="report.participants"
+      />
       <PublicationComparison
         v-if="!syntheticPreview"
         :report="report"

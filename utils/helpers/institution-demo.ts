@@ -6,6 +6,7 @@ import { demoID } from '~/utils/helpers/demo'
 import {
   validDefinitionRevision,
   validatePublicationMetric,
+  withPresentation,
 } from '~/utils/helpers/statistics-publication'
 
 function ensure(value: unknown): asserts value {
@@ -87,5 +88,5 @@ export function parseInstitutionDemoReport(
     const ids = items.map((m) => object(m).id)
     ensure(new Set(ids).size === ids.length)
   }
-  return value as InstitutionDemoReport
+  return withPresentation(value as InstitutionDemoReport, 1)
 }

@@ -1,4 +1,7 @@
-import type { PublicationMetric } from './statistics-publication.interface'
+import type {
+  PublicationMetric,
+  ReportPresentation,
+} from './statistics-publication.interface'
 
 export type DemoDistribution = 'uniform' | 'normal' | 'bimodal' | 'low' | 'high'
 export interface DemoProfile {
@@ -52,6 +55,7 @@ export interface DemoInspection {
   }
 }
 export interface DemoReport {
+  presentation?: ReportPresentation
   synthetic: true
   generationId: string
   assignmentId: string

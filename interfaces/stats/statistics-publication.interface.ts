@@ -57,7 +57,28 @@ export interface PublicationMetric {
   values: PublicationValues | null
 }
 
+export interface PresentationRow {
+  kind: 'overall' | 'category' | 'domain' | 'screening'
+  label: string
+  metricIds: string[]
+  cuts?: number[]
+  valid?: number
+  mean?: number
+  counts?: number[]
+  reason?:
+    'source_unavailable' | 'insufficient_cohort' | 'protected_distribution'
+}
+
+export interface ReportPresentation {
+  version: 1
+  instrument: string
+  title: string
+  type: 'risk_matrix' | 'screening_summary'
+  rows: PresentationRow[]
+}
+
 export interface StatisticsPublication {
+  presentation?: ReportPresentation
   comparisons?: PublishedComparison[]
   scope: {
     institutionId: string
