@@ -9,6 +9,7 @@ const authRoutes: string[] = [
   '/admin/courses',
   '/institute/courses',
   '/institute/stats',
+  '/institute/analytics',
   '/institute/my-users',
   '/institute/dashboard',
   '/institute/quizzes', // Includes /add-quiz and /:id/edit through isValidRoute.
@@ -92,6 +93,20 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
       }
 
       const isAuthenticated = authStore.isAuthenticated
+      if (
+        isAuthenticated &&
+        to.path.startsWith('/institute/analytics') &&
+        !authStore.user?.roles.some(
+          (role) =>
+            role === UserRolEnum.KAIROS_ADMIN ||
+            role === UserRolEnum.INSTITUTION_ADMIN,
+        )
+      )
+        return navigateTo(
+          authStore.user?.roles.includes(UserRolEnum.INSTITUTION_STAFF)
+            ? mainInstituteAuthRoute
+            : mainUserAuthRoute,
+        )
       if (
         isAuthenticated &&
         authStore.user?.roles.includes(UserRolEnum.KAIROS_ADMIN)

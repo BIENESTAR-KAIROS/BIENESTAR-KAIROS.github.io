@@ -41,13 +41,18 @@ export function institutionDemoError(error: unknown): string {
   }
   return 'No pudimos verificar los resultados demo. Comprueba la disponibilidad de los servicios y vuelve a intentarlo.'
 }
-export function useDemoStats() {
+export function useDemoStats(adminInstitution?: string) {
   const auth = useAuthStore()
   const { $axios, $statsApi } = useNuxtApp()
-  const institutionId = computed(() =>
-    typeof auth.activeInstitute === 'string'
-      ? auth.activeInstitute
-      : auth.activeInstitute?._id,
+  const headers = adminInstitution
+    ? { 'X-Kairos-Institution': adminInstitution }
+    : {}
+  const institutionId = computed(
+    () =>
+      adminInstitution ??
+      (typeof auth.activeInstitute === 'string'
+        ? auth.activeInstitute
+        : auth.activeInstitute?._id),
   )
   const catalog = ref<IInstituteQuizListItem[]>([])
   const questionnaireId = ref('')
@@ -91,7 +96,10 @@ export function useDemoStats() {
         auth.isStudentPreview
       )
         throw new Error('Invalid context')
-      const session = await auth.validateStatisticsSession(controller.signal)
+      const session = await auth.validateStatisticsSession(
+        controller.signal,
+        adminInstitution,
+      )
       if (current !== contextVersion) return
       const { data } = await $axios.get<IInstituteQuizListResponse>(
         '/questionnaire',
@@ -141,9 +149,10 @@ export function useDemoStats() {
     consulting.value = true
     const endpoint = `/v1/statistics/demos/questionnaires/${q}`
     try {
-      await auth.validateStatisticsSession(controller.signal)
+      await auth.validateStatisticsSession(controller.signal, adminInstitution)
       if (current !== queryVersion) return
       const { data } = await $statsApi.get<unknown>(endpoint, {
+        headers,
         signal: controller.signal,
       })
       if (current !== queryVersion) return
@@ -151,6 +160,7 @@ export function useDemoStats() {
       status.value = state
       if (!state.hasActiveGeneration) return
       const response = await $statsApi.get<unknown>(`${endpoint}/report`, {
+        headers,
         signal: controller.signal,
       })
       if (current !== queryVersion) return
@@ -234,4 +244,20 @@ export function useDemoStats() {
     load,
     consult,
   }
+}
+
+export function comparisonError(e: unknown, admin: boolean) {
+  const code = isAxiosError(e) ? e.response?.data?.code : ''
+  const messages: Record<string, string> = {
+    demo_profile_unassigned:
+      'La institución aún no tiene un Sociodemográfico vinculado en el constructor.',
+    demo_profile_is_target:
+      'Elige el cuestionario cuyo resultado quieres comparar con el Sociodemográfico.',
+    demo_profile_generation_required: admin
+      ? 'Selecciona el Sociodemográfico en Configuración demo y genera sus resultados para esta asignación.'
+      : 'Pide al equipo KAIROS que genere el Sociodemográfico en Configuración demo para esta asignación.',
+    demo_conflict:
+      'Cambió la generación activa. Actualiza el informe del cuestionario y vuelve a intentarlo.',
+  }
+  return (typeof code === 'string' && messages[code]) || institutionDemoError(e)
 }

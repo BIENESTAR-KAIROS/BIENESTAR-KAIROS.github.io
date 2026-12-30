@@ -384,8 +384,8 @@ try {
     .replace("import { useAuthStore } from '~/store/auth'", '')
     .replace('const auth = useAuthStore()', 'const auth = deps.auth')
     .replace(
-      'export function usePublicationStats()',
-      'export function usePublicationStats(deps)',
+      'export function usePublicationStats(adminInstitution?: string)',
+      'export function usePublicationStats(deps, adminInstitution?: string)',
     )
   source = `import { ref, shallowRef, computed, watch } from '${import.meta.resolve('vue')}'\nconst onBeforeUnmount = () => {}\n${source}`
   source = source.replace(

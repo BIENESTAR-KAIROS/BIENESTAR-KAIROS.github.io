@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { publicationMetricLabel } from '~/utils/helpers/statistics-publication'
 import ComparisonResults from './comparison-results.vue'
-import { isAxiosError } from 'axios'
 import type { DemoComparison } from '~/interfaces/stats/demo-comparison.interface'
 import type {
   PublicationMetric,
   PublicationLabels,
 } from '~/interfaces/stats/statistics-publication.interface'
-import { demoID } from '~/utils/helpers/demo'
-import { institutionDemoError } from './use-demo-stats'
+import {
+  validateDemoProfile,
+  validateDemoPair,
+} from '~/utils/helpers/profile-ranking'
+import { comparisonError } from './use-demo-stats'
 
 const props = defineProps<{
   admin?: boolean
@@ -78,55 +80,15 @@ async function load(compare: boolean) {
       },
     )
     if (controller.signal.aborted) return
-    if (
-      data?.synthetic !== true ||
-      data.institutionId !== props.institution ||
-      data.questionnaireId !== props.questionnaire ||
-      data.generationId !== props.generation ||
-      data.participants !== props.participants ||
-      !demoID(data.profileId) ||
-      !demoID(data.profileGenerationId) ||
-      !Array.isArray(data.questions) ||
-      data.questions.length > 100 ||
-      !data.questions.every(
-        (q) =>
-          demoID(q.id) &&
-          typeof q.text === 'string' &&
-          ['number', 'single_choice', 'multiple_choice'].includes(q.kind),
-      )
-    )
-      throw Error()
+    validateDemoProfile(data, {
+      institutionId: props.institution,
+      questionnaireId: props.questionnaire,
+      generationId: props.generation,
+      participants: props.participants,
+    })
     if (compare) {
-      if (
-        data.questionId !== question.value ||
-        data.metricId !== metric.value ||
-        data.profileId !== options.value?.profileId ||
-        data.profileGenerationId !== options.value?.profileGenerationId ||
-        !Number.isSafeInteger(data.paired) ||
-        data.paired < 0 ||
-        data.paired > props.participants ||
-        !Array.isArray(data.groups) ||
-        data.groups.length > 100 ||
-        !data.groups.every(
-          (g) =>
-            typeof g.label === 'string' &&
-            Number.isSafeInteger(g.count) &&
-            g.count >= 0 &&
-            g.count <= data.paired &&
-            (g.count ? Number.isFinite(g.mean) : g.mean === null),
-        ) ||
-        !(
-          data.pearson === null ||
-          (Number.isFinite(data.pearson) && Math.abs(data.pearson) <= 1)
-        ) ||
-        !(
-          data.etaSquared === null ||
-          (Number.isFinite(data.etaSquared) &&
-            data.etaSquared >= 0 &&
-            data.etaSquared <= 1)
-        )
-      )
-        throw Error()
+      if (!options.value) throw Error()
+      validateDemoPair(data, options.value, question.value, metric.value)
       result.value = data
     } else {
       options.value = data
@@ -137,19 +99,7 @@ async function load(compare: boolean) {
     }
   } catch (e) {
     if (controller.signal.aborted) return
-    const code = isAxiosError(e) ? e.response?.data?.code : ''
-    const messages: Record<string, string> = {
-      demo_profile_unassigned:
-        'La institución aún no tiene un Sociodemográfico vinculado en el constructor.',
-      demo_profile_is_target:
-        'Elige el cuestionario cuyo resultado quieres comparar con el Sociodemográfico.',
-      demo_profile_generation_required: props.admin
-        ? 'Selecciona el Sociodemográfico en Configuración demo y genera sus resultados para esta asignación.'
-        : 'Pide al equipo KAIROS que genere el Sociodemográfico en Configuración demo para esta asignación.',
-      demo_conflict:
-        'Cambió la generación activa. Actualiza el informe del cuestionario y vuelve a elegir la pregunta.',
-    }
-    error.value = messages[code] || institutionDemoError(e)
+    error.value = comparisonError(e, !!props.admin)
   } finally {
     if (!controller.signal.aborted) busy.value = false
   }

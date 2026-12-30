@@ -1,4 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'admin', redirect: '/admin/recommendations' })
+import ProfileDashboard from '~/components/institute/my-stats/profile-dashboard.vue'
+definePageMeta({ layout: 'admin' })
 </script>
-<template><div /></template>
+<template><ProfileDashboard platform /></template>

@@ -1,15 +1,23 @@
 import type {
+  PublishedComparison,
   ComparisonKind,
   ComparisonResult,
 } from './questionnaire-comparison.interface'
 
-export interface DemoComparison extends ComparisonResult {
+interface DemoScope {
   synthetic: true
   institutionId: string
   questionnaireId: string
   generationId: string
   profileId: string
   profileGenerationId: string
+  participants: number
+}
+export interface DemoRanking extends DemoScope {
+  metricId: string
+  comparisons: PublishedComparison[]
+}
+export interface DemoComparison extends DemoScope, ComparisonResult {
   questions: {
     id: string
     text: string
@@ -17,5 +25,4 @@ export interface DemoComparison extends ComparisonResult {
   }[]
   questionId?: string
   metricId?: string
-  participants: number
 }

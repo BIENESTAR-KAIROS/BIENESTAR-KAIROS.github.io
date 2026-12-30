@@ -9,6 +9,12 @@ Ventana de referencia: 8 de agosto a 22 de septiembre de 2026 (45 días transcur
 - [Detalle del sistema de usuario](auditoria-usuario.md)
 - [Detalle del sistema institucional](auditoria-institucional.md)
 
+**29 de diciembre de 2026 · Navegación y resultados por perfil.** Implementado en administración general e institucional. «Resultados por perfil» abre `/admin/dashboard` desde el menú y la marca de administración general. Sustituye la redirección histórica a Recomendaciones. El resumen de plataforma y el selector de institución pertenecen a la variante verde petróleo. En el panel institucional, los administradores acceden por `/institute/analytics` en violeta, con su institución fija. Se conservan Inicio y Mis estadísticas.
+
+En administración general, «Todas las instituciones» abre el consolidado. El selector de institución y el de origen permanecen visibles. Al cambiar cualquiera de ellos se limpia el resultado. Diferenciar informes compatibles, instituciones con puntaje y pares que aportan a cada coeficiente. Etiquetar la media ponderada de coeficientes y mostrar la cobertura junto al ranking. El PDF sigue pendiente de incorporar esta actualización.
+
+El selector Oficiales / Demo y la etiqueta del informe identifican el origen con texto. Las preguntas de selección única se ordenan por η² y las numéricas por magnitud de Pearson, conservando el signo. Los cruces descriptivos sin coeficiente se presentan aparte. Mostrar los pares válidos, la escala de las barras y el detalle por respuesta, en columnas o apilados según el ancho. Los resultados protegidos no se representan como cero. El PDF sigue pendiente de actualización.
+
 **Actualización de navegación · 18 de noviembre de 2026.** El administrador de KAIROS gestiona las plantillas en «Cuestionarios globales». Las instituciones agregan referencias desde «Cuestionarios disponibles». En «Mis cuestionarios», la acción «Crear versión propia» abre un borrador editable. En el panel institucional, el catálogo tiene entrada propia en la navegación. El carrito se abre desde un botón flotante en escritorio y junto al logo en la barra superior móvil. El alumnado ve «Cuestionarios disponibles» y elige cuál responder. El PDF conserva la navegación del corte inicial.
 
 **Actualización de navegación · 26 de noviembre de 2026.** «Especialistas» está en los menús de administración general e institucional. En «Conoce especialistas», cada ficha identifica su procedencia con «Recomendación de KAIROS» o «Servicio de tu institución». El PDF conserva la navegación de la auditoría inicial.

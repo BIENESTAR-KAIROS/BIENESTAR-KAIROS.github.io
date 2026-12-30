@@ -48,13 +48,18 @@ function errorMessage(error: unknown): string {
   return 'No pudimos obtener o verificar la información. Comprueba que los servicios estén disponibles e inténtalo de nuevo.'
 }
 
-export function usePublicationStats() {
+export function usePublicationStats(adminInstitution?: string) {
   const auth = useAuthStore()
   const { $axios, $statsApi } = useNuxtApp()
-  const institutionId = computed(() =>
-    typeof auth.activeInstitute === 'string'
-      ? auth.activeInstitute
-      : auth.activeInstitute?._id,
+  const headers = adminInstitution
+    ? { 'X-Kairos-Institution': adminInstitution }
+    : {}
+  const institutionId = computed(
+    () =>
+      adminInstitution ??
+      (typeof auth.activeInstitute === 'string'
+        ? auth.activeInstitute
+        : auth.activeInstitute?._id),
   )
   const catalog = ref<CatalogItem[]>([])
   const periods = ref<StatisticsPeriod[]>([])
@@ -128,10 +133,14 @@ export function usePublicationStats() {
         auth.isStudentPreview
       )
         throw new Error('Invalid context')
-      const session = await auth.validateStatisticsSession(controller.signal)
+      const session = await auth.validateStatisticsSession(
+        controller.signal,
+        adminInstitution,
+      )
       if (current !== contextVersion) return
       const [periodResponse, catalogResponse] = await Promise.all([
         $statsApi.get<StatisticsPeriodsResponse>('/v1/statistics/periods', {
+          headers,
           signal: controller.signal,
         }),
         $axios.get<IInstituteQuizListResponse>('/questionnaire', {
@@ -204,11 +213,12 @@ export function usePublicationStats() {
     reportRequest = controller
     consulting.value = true
     try {
-      await auth.validateStatisticsSession(controller.signal)
+      await auth.validateStatisticsSession(controller.signal, adminInstitution)
       if (current !== queryVersion) return
       const { data } = await $statsApi.get<unknown>(
         `/v1/statistics/questionnaires/${query.questionnaireId}`,
         {
+          headers,
           params: {
             definitionRevision: query.definitionRevision,
             from: query.from,

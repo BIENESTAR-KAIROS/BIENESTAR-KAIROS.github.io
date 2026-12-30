@@ -241,15 +241,27 @@ export const useAuthStore = defineStore('auth', {
         this.renewing = false
       }
     },
-    async validateStatisticsSession(signal?: AbortSignal) {
+    async validateStatisticsSession(
+      signal?: AbortSignal,
+      adminInstitution?: string,
+    ) {
       const token = this.accessToken
       const actorId = this.user?._id || this.user?.id
+      if (
+        adminInstitution &&
+        !this.user?.roles.includes(UserRolEnum.KAIROS_ADMIN)
+      )
+        throw new Error('No puedes seleccionar otra institución.')
       const institution = this.activeInstitute
       const institutionId =
-        typeof institution === 'string' ? institution : institution?._id
+        adminInstitution ??
+        (typeof institution === 'string' ? institution : institution?._id)
       const { $statsApi } = useNuxtApp()
       const { data } = await $statsApi.get<StatisticsSession>('/v1/session', {
         signal,
+        headers: adminInstitution
+          ? { 'X-Kairos-Institution': adminInstitution }
+          : {},
       })
       const currentInstitution = this.activeInstitute
       const currentId =
@@ -258,7 +270,7 @@ export const useAuthStore = defineStore('auth', {
           : currentInstitution?._id
       if (
         token !== this.accessToken ||
-        institutionId !== currentId ||
+        institutionId !== (adminInstitution ?? currentId) ||
         actorId !== (this.user?._id || this.user?.id) ||
         data.version !== 1 ||
         data.actorId !== actorId ||

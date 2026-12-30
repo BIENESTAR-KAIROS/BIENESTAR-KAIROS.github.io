@@ -488,6 +488,57 @@ try {
     }),
   )
   auth.user.roles = ['KAIROS_ADMIN']
+  app.$router.currentRoute.value.path = '/admin/dashboard'
+  const scoped = { headers: { 'X-Kairos-Institution': institution } }
+  const benchmark = '/v1/statistics/benchmark'
+  await assert.rejects(() => client.get(benchmark, scoped))
+  const globalRanking = '/v1/statistics/platform/ranking'
+  for (const [population, limit] of [
+    ['real', 15000],
+    ['demo', 50000],
+  ]) {
+    await client.get(globalRanking, { params: { population } })
+    assert.equal(sent.timeout, limit)
+  }
+  for (const path of [globalRanking, '/v1/statistics/platform/periods']) {
+    await client.get(path)
+    assert.equal(sent.headers.get('X-Kairos-Institution'), undefined)
+    assert.ok(sent.headers.get('Authorization'))
+    await assert.rejects(() => client.get(path, scoped))
+    await assert.rejects(() => client.post(path))
+  }
+  for (const path of [
+    '/v1/session',
+    '/v1/statistics/periods',
+    `/v1/statistics/questionnaires/${q}`,
+    `/v1/statistics/demos/questionnaires/${q}/comparison`,
+    `/v1/statistics/demos/questionnaires/${q}/ranking`,
+  ]) {
+    await client.get(path, scoped)
+    assert.equal(sent.headers.get('X-Kairos-Institution'), institution)
+    await assert.rejects(() => client.get(path))
+    await assert.rejects(() => client.post(path, {}, scoped))
+  }
+  await assert.rejects(() =>
+    client.get(`/v1/demos/questionnaires/${q}`, scoped),
+  )
+  auth.user.roles = ['INSTITUTION_ADMIN']
+  await assert.rejects(() => client.get('/v1/session', scoped))
+  await assert.rejects(() => client.get(globalRanking))
+  app.$router.currentRoute.value.path = '/institute/analytics'
+  await client.get(benchmark, { params: { population: 'demo' } })
+  assert.equal(sent.timeout, 50000)
+  assert.equal(sent.headers.get('X-Kairos-Institution'), undefined)
+  assert.equal(sent.headers.get('Authorization'), 'Bearer ' + auth.accessToken)
+  await assert.rejects(() => client.get(benchmark, scoped))
+  await assert.rejects(() => client.post(benchmark))
+  auth.user.roles = ['INSTITUTION_STAFF']
+  await assert.rejects(() => client.get(benchmark))
+  auth.user.roles = ['INSTITUTION_ADMIN']
+  await assert.rejects(() => client.get(globalRanking))
+  await client.get('/v1/session', scoped)
+  assert.equal(sent.headers.get('X-Kairos-Institution'), undefined)
+  auth.user.roles = ['KAIROS_ADMIN']
   app.$router.currentRoute.value.path = '/institute/stats'
   await assert.rejects(() =>
     client.get(`/v1/demos/questionnaires/${q}`, {
@@ -604,8 +655,8 @@ try {
     .replace("import { useAuthStore } from '~/store/auth'", '')
     .replace('const auth = useAuthStore()', 'const auth = deps.auth')
     .replace(
-      'export function useDemoStats()',
-      'export function useDemoStats(deps)',
+      'export function useDemoStats(adminInstitution?: string)',
+      'export function useDemoStats(deps, adminInstitution?: string)',
     )
     .replace(
       'const { $axios, $statsApi } = useNuxtApp()',

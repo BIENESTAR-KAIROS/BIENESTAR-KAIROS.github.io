@@ -10,8 +10,18 @@ const appStore = useAppStore()
 const authStore = useAuthStore()
 const { mobile } = useDisplay()
 
-const navLinks = [
+const navLinks = computed(() => [
   { title: 'Inicio', to: '/institute/dashboard', icon: 'home' },
+  ...(authStore.isInstitutionContext ||
+  authStore.user?.roles.includes(UserRolEnum.INSTITUTION_ADMIN)
+    ? [
+        {
+          title: 'Resultados por perfil',
+          to: '/institute/analytics',
+          icon: 'ranking',
+        },
+      ]
+    : []),
   { title: 'Mis usuarios', to: '/institute/my-users', icon: 'users' },
   { title: 'Mis estadísticas', to: '/institute/stats', icon: 'chart' },
   {
@@ -33,7 +43,7 @@ const navLinks = [
   },
   { title: 'Mis configuraciones', to: '/institute/settings', icon: 'settings' },
   { title: 'Especialistas', to: '/institute/specialists', icon: 'specialists' },
-]
+])
 
 const updateNavBarState = (value: boolean) => {
   appStore.isNavBarOpen = value
@@ -127,6 +137,12 @@ onMounted(() => {
             <v-icon
               v-if="link.icon === 'specialists'"
               icon="mdi-account-heart-outline"
+              size="20"
+              aria-hidden="true"
+            />
+            <v-icon
+              v-else-if="link.icon === 'ranking'"
+              icon="mdi-chart-bar"
               size="20"
               aria-hidden="true"
             />

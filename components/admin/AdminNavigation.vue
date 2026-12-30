@@ -86,7 +86,7 @@ async function logout() {
     <div class="admin-navigation__inner">
       <header class="admin-navigation__header">
         <NuxtLink
-          to="/admin/recommendations"
+          to="/admin/dashboard"
           class="admin-navigation__brand"
           aria-label="Kairos, administración general"
           @click="closeMenu"
@@ -122,6 +122,15 @@ async function logout() {
         aria-label="Administración general"
         class="admin-navigation__links"
       >
+        <NuxtLink
+          to="/admin/dashboard"
+          class="admin-navigation__link"
+          active-class="admin-navigation__link--active"
+          @click="closeMenu"
+        >
+          <v-icon icon="mdi-view-dashboard-outline" aria-hidden="true" />
+          Resultados por perfil
+        </NuxtLink>
         <NuxtLink
           to="/admin/specialists"
           class="admin-navigation__link"

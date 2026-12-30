@@ -2,7 +2,9 @@ import { escanorBase } from '~/utils/helpers/escanor'
 import axios from 'axios'
 import { useAuthStore } from '~/store/auth'
 import {
+  benchmarkPath,
   isGowtherRoute,
+  isGowtherPlatformRoute,
   isGowtherDemoRoute,
   isGowtherInstitutionDemoRoute,
 } from '~/utils/helpers/gowther-route'
@@ -100,6 +102,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     // Only these exact relative paths may carry the session bearer to Gowther.
     if (isGowtherRoute(config.url)) {
       const auth = useAuthStore()
+      const platform = isGowtherPlatformRoute(config.url)
       const demo = isGowtherDemoRoute(config.url)
       if (
         isGowtherInstitutionDemoRoute(config.url) &&
@@ -108,6 +111,34 @@ export default defineNuxtPlugin((nuxtApp) => {
         throw new Error('La consulta demo institucional es de solo lectura.')
       const path = router.currentRoute.value.path
       const requestedInstitution = config.headers.get('X-Kairos-Institution')
+      const benchmark = config.url === benchmarkPath
+      if (
+        benchmark &&
+        (!/^\/institute\/analytics\/?$/.test(path) ||
+          config.method !== 'get' ||
+          requestedInstitution !== undefined ||
+          config.headers.has('X-Kairos-View') ||
+          !(
+            auth.user?.roles.includes(UserRolEnum.INSTITUTION_ADMIN) ||
+            (auth.isInstitutionContext &&
+              auth.user?.roles.includes(UserRolEnum.KAIROS_ADMIN))
+          ))
+      )
+        throw new Error('La comparación requiere administración institucional.')
+      const dashboard =
+        !demo &&
+        /^\/admin\/dashboard\/?$/.test(path) &&
+        auth.user?.roles.includes(UserRolEnum.KAIROS_ADMIN) &&
+        config.method === 'get'
+      if (
+        platform &&
+        (!dashboard ||
+          requestedInstitution !== undefined ||
+          config.headers.has('X-Kairos-View'))
+      )
+        throw new Error(
+          'El consolidado requiere una sesión de administración general.',
+        )
       const adminDemo =
         demo &&
         (path === '/admin/demos' || path === '/admin/demos/') &&
@@ -115,15 +146,15 @@ export default defineNuxtPlugin((nuxtApp) => {
       if (
         !auth.isAuthenticated ||
         auth.isStudentPreview ||
-        (demo ? !adminDemo : !path.startsWith('/institute/'))
+        (demo ? !adminDemo : !dashboard && !path.startsWith('/institute/'))
       )
         throw new Error('La sesión institucional no está disponible.')
       if (
-        demo &&
+        (demo || (dashboard && !platform)) &&
         (typeof requestedInstitution !== 'string' ||
           !/^(?!0{24}$)[a-f0-9]{24}$/.test(requestedInstitution))
       )
-        throw new Error('Selecciona una institución para configurar la demo.')
+        throw new Error('Selecciona una institución válida.')
       const base = import.meta.dev
         ? nuxtApp.$config.public.gowtherLocalBase
         : nuxtApp.$config.public.gowtherBase
@@ -149,18 +180,22 @@ export default defineNuxtPlugin((nuxtApp) => {
           'El servicio de períodos no está configurado correctamente.',
         )
       config.baseURL = target.origin
-      config.timeout = 15000
+      config.timeout =
+        (benchmark || config.url === '/v1/statistics/platform/ranking') &&
+        config.params?.population === 'demo'
+          ? 50000
+          : 15000
       config.withCredentials = false
       config.headers.set('Authorization', `Bearer ${auth.accessToken}`)
       config.headers.delete('X-Gowther-Service-Token')
       config.headers.delete('X-Kairos-Institution')
       config.headers.delete('X-Kairos-View')
-      if (demo)
+      if (demo || (dashboard && !platform))
         config.headers.set(
           'X-Kairos-Institution',
           requestedInstitution as string,
         )
-      else if (auth.isInstitutionContext)
+      else if (!platform && auth.isInstitutionContext)
         config.headers.set('X-Kairos-Institution', auth.institutionContext!._id)
       return config
     }
